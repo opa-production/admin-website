@@ -645,6 +645,21 @@ const api = {
   deleteStatusIncident: (id) =>
     apiRequest(`/admin/status/incidents/${id}`, { method: "DELETE" }),
 
+  // Fuel prices (fuel estimate in the client app). GET /fuel-prices is the
+  // public endpoint the app reads; the admin endpoints enter EPRA's monthly
+  // prices. Posting the same fuel type + town + start date corrects that entry.
+  getFuelPrices: (town = "") =>
+    apiRequest(`/fuel-prices${town ? `?town=${encodeURIComponent(town)}` : ""}`),
+  getAdminFuelPrices: (params = {}) =>
+    apiRequest(`/admin/fuel-prices?${new URLSearchParams(params).toString()}`),
+  createFuelPrice: (data) =>
+    apiRequest("/admin/fuel-prices", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  deleteFuelPrice: (id) =>
+    apiRequest(`/admin/fuel-prices/${id}`, { method: "DELETE" }),
+
   // Subscribers (newsletter)
   getSubscribers: (params = {}) => {
     const queryString = new URLSearchParams(params).toString();

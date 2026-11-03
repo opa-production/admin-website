@@ -51,6 +51,8 @@ const NAV_ICONS = {
     '<path d="M12 3l8 3v5c0 4.5-3.2 8-8 10-4.8-2-8-5.5-8-10V6z"></path><path d="M12 8v5"></path><circle cx="12" cy="16" r="0.6"></circle>',
   "status-incidents":
     '<polyline points="3 12 7 12 10 5 14 19 17 12 21 12"></polyline>',
+  "fuel-prices":
+    '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"></path><path d="M3 21h12"></path><rect x="6" y="6" width="6" height="4" rx="0.5"></rect><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8.5L18 6"></path>',
   "b2b-revenue":
     '<path d="M3 21h18"></path><path d="M5 21V10l5-3v14"></path><path d="M10 21V4l9 4v13"></path><path d="M14 11v6"></path><path d="M12.6 12.4c.3-.9 2.8-.9 2.8.3 0 1.3-2.8.9-2.8 2.2 0 1.2 2.5 1.2 2.8.3"></path>',
   "driving-licences":
@@ -109,6 +111,7 @@ const NAV_ITEMS = [
   { page: "b2b-testimonials", label: "B2B Testimonials", icon: "b2b-testimonials" },
   { page: "newsroom", label: "Newsroom", icon: "newsroom" },
   { page: "status-incidents", label: "Status Page", icon: "status-incidents" },
+  { page: "fuel-prices", label: "Fuel Prices", icon: "fuel-prices" },
   // Chauffeurs (chauffer.md). `group` draws a heading above the first item.
   { page: "chauffeur-applications", label: "Applications", icon: "chauffeur-applications", group: "Chauffeurs" },
   { page: "chauffeur-drivers", label: "Drivers", icon: "chauffeur-drivers", group: "Chauffeurs" },

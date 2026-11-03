@@ -754,6 +754,29 @@
                     </div>
                 </div>
 
+                <!-- Fuel prices: EPRA's monthly pump prices behind the renter's
+                     fuel estimate in the app. See js/pages/fuel-prices.js. -->
+                <div id="fuelPricesPage" class="page-content" style="display: none;">
+                    <div class="content-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                            <h2 style="margin: 0;">Fuel Prices</h2>
+                            <button class="btn btn-primary" onclick="enterFuelPrices()">Enter prices</button>
+                        </div>
+                        <p class="detail-note" style="margin-bottom: 16px;">Renters see a fuel cost range for their trip, worked out from these prices. EPRA publishes new prices on the 14th of each month, effective the 15th. Enter the national prices every month, and town prices where they differ.</p>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                            <h3 style="margin: 0; font-size: 1rem;">In the app today</h3>
+                            <input type="text" id="fuelPricesTown" class="form-input form-input-clean" placeholder="Check a town, e.g. Nakuru" style="max-width: 240px;">
+                            <button class="btn btn-secondary btn-small" onclick="checkFuelPricesTown()">Check</button>
+                        </div>
+                        <div id="fuelPricesLive" class="mod-stats-row"></div>
+                        <p id="fuelPricesLiveNote" class="detail-note" style="margin-bottom: 20px;"></p>
+                        <h3 style="margin: 0 0 12px; font-size: 1rem;">All entries</h3>
+                        <div id="fuelPricesHistory">
+                            <div class="loading">Loading entries...</div>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="refundsPage" class="page-content" style="display: none;">
                     <div class="content-section">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
@@ -1909,6 +1932,7 @@
     <script src="js/pages/b2b-revenue.js"></script>
     <script src="js/pages/deposit-claims.js"></script>
     <script src="js/pages/status-incidents.js"></script>
+    <script src="js/pages/fuel-prices.js"></script>
     <script src="js/pages/newsroom.js"></script>
     <script src="js/pages/b2b-testimonials.js"></script>
     <script src="js/pages/driving-licences.js"></script>

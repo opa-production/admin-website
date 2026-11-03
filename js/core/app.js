@@ -301,6 +301,7 @@ function loadPage(page) {
     "driving-licences": "Driving Licences",
     "deposit-claims": "Deposit Claims",
     "status-incidents": "Status Page",
+    "fuel-prices": "Fuel Prices",
     newsroom: "Newsroom",
     "chauffeur-applications": "Chauffeur Applications",
     "chauffeur-drivers": "Chauffeur Drivers",
@@ -406,6 +407,9 @@ function loadPage(page) {
       break;
     case "status-incidents":
       initStatusIncidentsPage();
+      break;
+    case "fuel-prices":
+      initFuelPricesPage();
       break;
     case "newsroom":
       initNewsroomPage();
