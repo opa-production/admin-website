@@ -182,6 +182,38 @@ async function apiRequest(endpoint, options = {}) {
   return data;
 }
 
+// Query string without empty values (the Stellar endpoints treat "" as a filter).
+function stellarQs(params = {}) {
+  return new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v != null && v !== ""),
+  ).toString();
+}
+
+// Download a file from an authenticated endpoint (the Stellar CSV exports):
+// fetch it with the token, then save the blob under `filename`.
+async function apiDownload(endpoint, filename) {
+  const token = getAuthToken();
+  if (!token) throw new Error("Not authenticated");
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    const err = new Error(apiErrorMessage(data));
+    err.status = response.status;
+    throw err;
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 // Streaming chat. Not routed through apiRequest(): that awaits response.json(),
 // which defeats the point. Auth and the 401 handling are duplicated here on
 // purpose — this is the only streaming endpoint in the dashboard.
@@ -621,6 +653,52 @@ const api = {
     );
   },
   getDepositClaim: (id) => apiRequest(`/admin/deposit-claims/${id}`),
+
+  // ---- Stellar pilot (stellar.md, Part 2) ----
+  // Damage-waiver claims. The business may have reviewed one first
+  // (awaiting_business → pending); admins decide the pending ones.
+  // review body: { decision: "approved" | "rejected", approved_amount, admin_note }
+  getWaiverClaims: (params = {}, opts = {}) =>
+    apiRequest(`/admin/waiver-claims?${stellarQs(params)}`, opts),
+  getWaiverClaim: (id) => apiRequest(`/admin/waiver-claims/${encodeURIComponent(id)}`),
+  reviewWaiverClaim: (id, data) =>
+    apiRequest(`/admin/waiver-claims/${encodeURIComponent(id)}/review`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  // Stellar monitor: overview, escrows, waivers, transactions, alerts, audit,
+  // reconciliation and the report page.
+  getStellarOverview: (opts = {}) => apiRequest("/admin/stellar/overview", opts),
+  runStellarReconciliation: () =>
+    apiRequest("/admin/stellar/reconciliation/run", { method: "POST" }),
+  getStellarReconciliationRuns: (params = {}) =>
+    apiRequest(`/admin/stellar/reconciliation/runs?${stellarQs(params)}`),
+  getStellarReconciliationRun: (id) =>
+    apiRequest(`/admin/stellar/reconciliation/runs/${encodeURIComponent(id)}`),
+  getStellarEscrows: (params = {}) =>
+    apiRequest(`/admin/stellar/escrows?${stellarQs(params)}`),
+  getStellarEscrow: (id) => apiRequest(`/admin/stellar/escrows/${encodeURIComponent(id)}`),
+  syncStellarEscrow: (id) =>
+    apiRequest(`/admin/stellar/escrows/${encodeURIComponent(id)}/sync`, { method: "POST" }),
+  getStellarWaivers: (params = {}) =>
+    apiRequest(`/admin/stellar/waivers?${stellarQs(params)}`),
+  getStellarWaiver: (id) => apiRequest(`/admin/stellar/waivers/${encodeURIComponent(id)}`),
+  syncStellarWaiver: (id) =>
+    apiRequest(`/admin/stellar/waivers/${encodeURIComponent(id)}/sync`, { method: "POST" }),
+  getStellarTransactions: (params = {}) =>
+    apiRequest(`/admin/stellar/transactions?${stellarQs(params)}`),
+  getStellarAlerts: (params = {}) =>
+    apiRequest(`/admin/stellar/alerts?${stellarQs(params)}`),
+  resolveStellarAlert: (id, note) =>
+    apiRequest(`/admin/stellar/alerts/${encodeURIComponent(id)}/resolve`, {
+      method: "POST",
+      body: JSON.stringify({ note }),
+    }),
+  getStellarAudit: (entityType, entityId) =>
+    apiRequest(`/admin/stellar/audit?${stellarQs({ entity_type: entityType, entity_id: entityId })}`),
+  getStellarReport: (params = {}) =>
+    apiRequest(`/admin/stellar/report?${stellarQs(params)}`),
   reviewDepositClaim: (id, data) =>
     apiRequest(`/admin/deposit-claims/${id}/review`, {
       method: "POST",

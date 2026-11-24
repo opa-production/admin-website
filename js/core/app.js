@@ -300,6 +300,8 @@ function loadPage(page) {
     "b2b-testimonials": "B2B Testimonials",
     "driving-licences": "Driving Licences",
     "deposit-claims": "Deposit Claims",
+    "waiver-claims": "Waiver Claims",
+    stellar: "Stellar",
     "status-incidents": "Status Page",
     "fuel-prices": "Fuel Prices",
     newsroom: "Newsroom",
@@ -404,6 +406,12 @@ function loadPage(page) {
       break;
     case "deposit-claims":
       initDepositClaimsPage();
+      break;
+    case "waiver-claims":
+      initWaiverClaimsPage();
+      break;
+    case "stellar":
+      initStellarPage();
       break;
     case "status-incidents":
       initStatusIncidentsPage();

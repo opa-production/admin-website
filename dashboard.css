@@ -5452,3 +5452,206 @@ a.ch-doc:hover { border-color: var(--accent); }
     .ch-person { flex-direction: column; }
     .ch-doc { width: calc(50% - 6px); }
 }
+
+/* ---- Stellar pilot: Waiver Claims and the Stellar monitor (stellar.md Part 2) ---- */
+
+.st-testnet {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 5px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--warn-ink);
+    border: 1px solid currentColor;
+    vertical-align: middle;
+}
+
+.st-nowrap { white-space: nowrap; }
+
+.st-link {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.st-link:hover { text-decoration: underline; }
+
+.st-bad { color: var(--danger-ink) !important; }
+
+.st-callout {
+    margin-bottom: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 13px;
+}
+
+.st-callout.is-bad {
+    color: var(--danger-ink);
+    border-color: currentColor;
+}
+
+.st-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .st-grid-2 { grid-template-columns: 1fr; }
+}
+
+.st-health-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+
+.st-health-line.is-bad { color: var(--danger-ink); font-weight: 600; }
+
+.st-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.st-search { min-width: 260px; }
+
+.st-pager {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.st-row { cursor: pointer; }
+.st-row:hover td { background: var(--surface-2); }
+
+.st-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.st-table th,
+.st-table td {
+    padding: 7px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+}
+
+.st-table th { color: var(--muted); font-weight: 600; }
+
+.st-compare tr.is-diff td { color: var(--danger-ink); font-weight: 600; }
+
+.st-timeline {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+}
+
+.st-timeline li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 14px 1fr auto;
+    gap: 10px;
+    padding-bottom: 12px;
+    font-size: 13px;
+}
+
+.st-timeline li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 12px;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+}
+
+.st-dot {
+    width: 9px;
+    height: 9px;
+    margin-top: 4px;
+    background: var(--muted);
+}
+
+.st-timeline li:last-child .st-dot { background: var(--accent); }
+
+.st-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+    margin: 12px 0;
+    font-size: 13.5px;
+}
+
+.st-facts span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.st-head-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.st-drawer-back {
+    position: fixed;
+    inset: 0;
+    z-index: 4000; /* under the ui-dialog overlay (4100) */
+    display: flex;
+    justify-content: flex-end;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.st-drawer {
+    width: min(640px, 100%);
+    height: 100%;
+    overflow-y: auto;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+}
+
+.st-drawer-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.st-drawer-head h3 { margin: 0; font-size: 17px; }
+
+.st-drawer-body { padding: 16px 20px 28px; }
+
+.st-drawer-body h4 { margin: 18px 0 8px; font-size: 14px; }
+
+@media print {
+    .sidebar,
+    .top-bar,
+    .header,
+    .st-no-print { display: none !important; }
+    .st-report { border: none; box-shadow: none; }
+}

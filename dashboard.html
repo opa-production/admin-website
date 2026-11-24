@@ -649,6 +649,32 @@
                     </div>
                 </div>
 
+                <!-- Stellar pilot (stellar.md Part 2): js/pages/waiver-claims.js, js/pages/stellar.js -->
+                <div id="waiverClaimsPage" class="page-content" style="display: none;">
+                    <div class="mod-stats-row" id="waiverClaimCounts"></div>
+                    <div class="content-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                            <h2 style="margin: 0;">Waiver Claims</h2>
+                            <select id="waiverClaimStatusFilter" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 0; font-size: 14px;">
+                                <option value="pending">Waiting for Ardena</option>
+                                <option value="awaiting_business">Waiting for the business</option>
+                                <option value="approved">Approved</option>
+                                <option value="rejected">Rejected</option>
+                                <option value="">All claims</option>
+                            </select>
+                        </div>
+                        <div id="waiverClaimsContent">
+                            <div class="loading">Loading waiver claims...</div>
+                        </div>
+                        <div id="waiverClaimsPagination" style="margin-top: 20px; display: flex; justify-content: center; gap: 10px; align-items: center;"></div>
+                    </div>
+                </div>
+
+                <div id="stellarPage" class="page-content" style="display: none;">
+                    <div class="moderation-tabs st-no-print" role="tablist" id="stellarTabs"></div>
+                    <div id="stellarPane"></div>
+                </div>
+
                 <!-- Chauffeurs (chauffer.md): js/pages/chauffeur-*.js -->
                 <div id="chauffeurApplicationsPage" class="page-content" style="display: none;">
                     <div class="content-section">
@@ -1931,6 +1957,9 @@
     <script src="js/pages/b2b-support.js"></script>
     <script src="js/pages/b2b-revenue.js"></script>
     <script src="js/pages/deposit-claims.js"></script>
+    <script src="js/pages/stellar-shared.js"></script>
+    <script src="js/pages/waiver-claims.js"></script>
+    <script src="js/pages/stellar.js"></script>
     <script src="js/pages/status-incidents.js"></script>
     <script src="js/pages/fuel-prices.js"></script>
     <script src="js/pages/newsroom.js"></script>

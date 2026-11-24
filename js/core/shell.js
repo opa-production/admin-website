@@ -49,6 +49,10 @@ const NAV_ICONS = {
     '<path d="M4 18V8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8z"></path><path d="M17 10h1a2 2 0 0 1 2 2v9l-3-3h-6a2 2 0 0 1-2-2"></path>',
   "deposit-claims":
     '<path d="M12 3l8 3v5c0 4.5-3.2 8-8 10-4.8-2-8-5.5-8-10V6z"></path><path d="M12 8v5"></path><circle cx="12" cy="16" r="0.6"></circle>',
+  "waiver-claims":
+    '<path d="M12 3l8 3v5c0 4.5-3.2 8-8 10-4.8-2-8-5.5-8-10V6z"></path><path d="M9 12h6"></path><path d="M12 9v6"></path>',
+  stellar:
+    '<path d="M12 3l2.4 5.6L20 9.5l-4.3 3.9 1.2 5.9L12 16.4l-4.9 2.9 1.2-5.9L4 9.5l5.6-.9z"></path>',
   "status-incidents":
     '<polyline points="3 12 7 12 10 5 14 19 17 12 21 12"></polyline>',
   "fuel-prices":
@@ -100,6 +104,11 @@ const NAV_ITEMS = [
   },
   { page: "refunds", label: "Refunds", icon: "refunds" },
   { page: "deposit-claims", label: "Deposit Claims", icon: "deposit-claims" },
+  // Stellar pilot (stellar.md Part 2). Hidden until the backend answers for
+  // them: their badge sources below call revealPilotNav() on success, so a
+  // backend without the endpoints never shows the rows.
+  { page: "waiver-claims", label: "Waiver Claims", icon: "waiver-claims", hidden: true },
+  { page: "stellar", label: "Stellar", icon: "stellar", hidden: true },
   { page: "subscribers", label: "Email Service", icon: "subscribers" },
   { page: "revenue", label: "Revenue", icon: "revenue" },
   { page: "support", label: "Support", icon: "support" },
@@ -214,6 +223,17 @@ const NAV_BADGE_SOURCES = [
   ["withdrawals", () => navQueueTotal("/admin/withdrawals", { status: "pending" })],
   ["refunds", () => navQueueTotal("/admin/refunds", { status: "pending" })],
   ["deposit-claims", () => navQueueTotal("/admin/deposit-claims", { status: "pending" })],
+  // Stellar pilot: these double as the "is it deployed?" probe.
+  ["waiver-claims", async () => {
+    const data = await api.getWaiverClaims({ status: "pending", limit: 1 }, { background: true });
+    revealPilotNav("waiver-claims");
+    return data.total ?? (data.counts || {}).pending ?? 0;
+  }],
+  ["stellar", async () => {
+    const overview = await api.getStellarOverview({ background: true });
+    revealPilotNav("stellar");
+    return overview.alerts_open || 0;
+  }],
   // Listing reports nobody has resolved: received + reviewing.
   ["moderation", async () => {
     const [received, reviewing] = await Promise.all([
