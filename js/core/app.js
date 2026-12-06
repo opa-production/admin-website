@@ -272,7 +272,7 @@ function loadPage(page) {
 
   // Update page title
   const titles = {
-    dashboard: "Dashboard",
+    dashboard: "Overview",
     hosts: "Hosts",
     clients: "Clients",
     cars: "Cars",
@@ -310,7 +310,7 @@ function loadPage(page) {
     "my-profile": "My Profile",
   };
   document.getElementById("pageTitle").textContent =
-    titles[page] || "Dashboard";
+    titles[page] || "Overview";
 
   // Show selected page
   // Convert page name with hyphens to camelCase for element ID

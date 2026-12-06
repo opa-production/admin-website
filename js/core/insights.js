@@ -57,13 +57,9 @@ const PAGE_INSIGHTS = {
   "referral-earnings": { layout: "top", fetch: (p) => api.getClientReferralEarnings(p), noun: "earnings", statusTitle: "By status", amount: ["amount_ksh", "amount"], amountTitle: "Earnings paid out" },
   affiliates: { layout: "rail", fetch: (p) => api.getAffiliateApplications(p), noun: "applications", statusTitle: "Applications" },
   subscribers: { layout: "rail", fetch: (p) => api.getSubscribers(p), noun: "subscribers", status: ["status", "is_active", "source"], statusTitle: "Subscribers" },
-  notifications: { layout: "rail", render: insightsAudience },
-  support: { layout: "top", compact: true, fetch: (p) => api.getSupportConversations(p), noun: "conversations", statusTitle: "Conversation status", date: ["created_at", "last_message_at"] },
-  moderation: { layout: "rail", render: insightsRatings },
   feedback: { layout: "rail", fetch: (p) => api.getFeedback(p), noun: "feedback", status: ["rating", "status", "type"], statusTitle: "Breakdown" },
   b2b: { layout: "top", fetch: (p) => api.getB2BAccessRequests(p), noun: "access requests", statusTitle: "Request outcomes" },
   "b2b-fleet": { layout: "top", fetch: (p) => api.getB2BFleetCars(p), noun: "fleet cars", status: ["review_status", "status", "state", "is_live"], statusTitle: "Review state" },
-  "b2b-support": { layout: "top", compact: true, fetch: (p) => api.getB2BSupportThreads(p), noun: "threads", statusTitle: "Thread status", date: ["last_message_at", "created_at"] },
   "b2b-testimonials": { layout: "rail", fetch: (p) => api.getB2BTestimonials(p), noun: "testimonials", statusTitle: "Moderation" },
   newsroom: { layout: "rail", fetch: () => api.getNewsroomArticles(""), noun: "stories", statusTitle: "Stories by status", date: ["published_at", "created_at"], single: true },
   "status-incidents": { layout: "rail", fetch: () => api.getStatusIncidents(50), noun: "incidents", status: ["status", "severity", "impact"], statusTitle: "Incidents", single: true },
@@ -394,79 +390,6 @@ async function insightsBookings(host) {
     stacked: true,
     maxBar: 12,
     footer: (items) => `Total: ${items.reduce((s, i) => s + (i.raw || 0), 0)}`,
-  });
-}
-
-// Notifications: who a broadcast can reach.
-async function insightsAudience(host) {
-  host.dataset.cards = "2";
-  const [stats, kyc] = await Promise.all([
-    api.getDashboardStats(),
-    api.getKycStats().catch(() => null),
-  ]);
-  if (currentDashboardPage !== "notifications") return;
-  const rows = [
-    { label: "Active hosts", value: stats.active_hosts || 0, color: vizCat(0) },
-    { label: "Inactive hosts", value: stats.inactive_hosts || 0, color: vizAlpha(vizCat(0), 0.4) },
-    { label: "Active clients", value: stats.active_clients || 0, color: vizCat(2) },
-    { label: "Inactive clients", value: stats.inactive_clients || 0, color: vizAlpha(vizCat(2), 0.4) },
-  ];
-  const reach = (stats.active_hosts || 0) + (stats.active_clients || 0);
-  let ringCard = "";
-  const k = kyc || {};
-  if (k.hosts || k.clients) {
-    const hp = k.hosts?.verified_percentage ?? 0;
-    const cp = k.clients?.verified_percentage ?? 0;
-    ringCard = vizCardHtml({
-      title: "KYC verified",
-      subtitle: "Share of each audience that passed KYC",
-      body: `<div class="viz-rings">
-          <figure>${vizRingHtml(hp, vizCat(0), { label: "Hosts" })}<figcaption>Hosts</figcaption></figure>
-          <figure>${vizRingHtml(cp, vizCat(2), { label: "Clients" })}<figcaption>Clients</figcaption></figure>
-        </div>`,
-    });
-  }
-  host.innerHTML =
-    vizCardHtml({
-      title: "Audience",
-      subtitle: `<span class="viz-hero">${reach.toLocaleString()}</span> reachable (active) users`,
-      body: vizMeterRowsHtml(rows),
-    }) + ringCard;
-}
-
-// Moderation: ratings per type and their averages.
-async function insightsRatings(host) {
-  host.dataset.cards = "2";
-  const s = await api.getRatingsStats();
-  if (currentDashboardPage !== "moderation") return;
-  const types = [
-    { label: "Cars", count: s.car_count || 0, avg: s.car_average, color: vizCat(0) },
-    { label: "Hosts", count: s.host_count || 0, avg: s.host_average, color: vizCat(1) },
-    { label: "Clients", count: s.client_count || 0, avg: s.client_average, color: vizCat(2) },
-  ];
-  const total = types.reduce((a, t) => a + t.count, 0);
-  host.innerHTML =
-    vizCardHtml({
-      title: "Ratings received",
-      subtitle: `${total.toLocaleString()} across cars, hosts and clients`,
-      body: `<div class="viz-donut-row">${vizCanvasHtml("insRatingsDonut", 140)}<div class="viz-legend viz-legend--stack">${vizLegendHtml(types.map((t) => ({ label: t.label, color: t.color, value: t.count.toLocaleString() })))}</div></div>`,
-    }) +
-    vizCardHtml({
-      title: "Average stars",
-      subtitle: "Out of 5",
-      body: `<div class="viz-meters">${types
-        .map((t) => {
-          const v = t.avg == null ? null : Number(t.avg);
-          const w = v == null ? 0 : Math.round((v / 5) * 100);
-          return `<div class="viz-meter"><div class="viz-meter-head"><span class="viz-meter-label"><span class="viz-legend-swatch" style="background:${t.color}"></span>${t.label}</span><span class="viz-meter-value">${v == null ? "—" : v.toFixed(2) + " ★"}</span></div><div class="viz-meter-track"><span style="width:${w}%;background:${t.color}"></span></div></div>`;
-        })
-        .join("")}</div>`,
-    });
-  vizDonut(document.getElementById("insRatingsDonut"), {
-    labels: types.map((t) => t.label),
-    values: types.map((t) => t.count),
-    colors: types.map((t) => t.color),
-    centerLabel: "Ratings",
   });
 }
 

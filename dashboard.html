@@ -25,7 +25,7 @@
             <div class="sidebar-header">
                 <div class="sidebar-brand">
                     <img class="sidebar-logo" src="js/assets/logo.png" alt="" width="28" height="28">
-                    <h2 class="sidebar-title">Ardena <span class="sidebar-title-sub">Admin</span></h2>
+                    <h2 class="sidebar-title">Admin</h2>
                 </div>
                 <button type="button" class="sidebar-collapse-toggle" id="sidebarCollapseToggle" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -45,7 +45,7 @@
                         <span class="mobile-nav-toggle-bar" aria-hidden="true"></span>
                         <span class="mobile-nav-toggle-bar" aria-hidden="true"></span>
                     </button>
-                    <h1 id="pageTitle">Dashboard</h1>
+                    <h1 id="pageTitle">Overview</h1>
                 </div>
                 <div class="header-actions">
                 <button type="button" class="theme-toggle-btn" id="themeToggle" role="switch" aria-checked="false" aria-label="Dark mode" title="Toggle dark mode">
@@ -136,6 +136,51 @@
                             </div>
                             <div class="viz-legend" id="kycGrowthLegend"></div>
                             <div class="viz-canvas"><canvas id="kycGrowthChart"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="dash-grid dash-grid--hero">
+                        <div class="graph-container viz-panel" id="overviewRevenueCard">
+                            <div class="graph-header graph-header-row">
+                                <div>
+                                    <h3>Revenue</h3>
+                                    <span class="graph-subtitle" id="overviewRevenueSubtitle">Commission earned each month</span>
+                                </div>
+                            </div>
+                            <div class="viz-legend" id="overviewRevenueLegend"></div>
+                            <div class="viz-canvas"><canvas id="overviewRevenueChart"></canvas></div>
+                        </div>
+                        <div class="graph-container viz-panel">
+                            <div class="graph-header">
+                                <h3>Needs attention</h3>
+                                <span class="graph-subtitle" id="overviewQueueSubtitle">Items waiting on an admin</span>
+                            </div>
+                            <div class="overview-queue" id="overviewQueue"></div>
+                        </div>
+                    </div>
+                    <div class="dash-grid dash-grid--three">
+                        <div class="graph-container viz-panel">
+                            <div class="graph-header">
+                                <h3>KYC completion</h3>
+                                <span class="graph-subtitle">Share of each audience that passed KYC</span>
+                            </div>
+                            <div class="viz-rings viz-rings--fill" id="overviewKycRings"></div>
+                        </div>
+                        <div class="graph-container viz-panel">
+                            <div class="graph-header">
+                                <h3>Community</h3>
+                                <span class="graph-subtitle">Hosts and clients by account state</span>
+                            </div>
+                            <div class="viz-donut-row viz-donut-row--tall">
+                                <div class="viz-canvas"><canvas id="overviewUsersChart"></canvas></div>
+                                <div class="viz-legend viz-legend--stack" id="overviewUsersLegend"></div>
+                            </div>
+                        </div>
+                        <div class="graph-container viz-panel">
+                            <div class="graph-header">
+                                <h3>Paid bookings</h3>
+                                <span class="graph-subtitle" id="overviewPaidSubtitle">Paid car bookings per month</span>
+                            </div>
+                            <div class="viz-canvas"><canvas id="overviewPaidChart"></canvas></div>
                         </div>
                     </div>
                 </div>

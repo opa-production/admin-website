@@ -93,7 +93,7 @@ const NAV_GROUPS = {
 // header is drawn where its first item sits. `title` is the page heading when
 // the sidebar label is shortened inside its group.
 const NAV_ITEMS = [
-  { page: "dashboard", label: "Dashboard", icon: "dashboard" },
+  { page: "dashboard", label: "Overview", icon: "dashboard" },
   { page: "bookings", label: "Bookings", icon: "bookings" },
   { page: "revenue", label: "Revenue", icon: "revenue" },
 
@@ -418,8 +418,11 @@ async function refreshNavBadges() {
 }
 
 // Poll periodically so the badges self-heal without a page reload.
+// Resolves once the first round of counts is in (the Overview reads them).
+let navBadgesReady = Promise.resolve();
+
 function startNavBadgePolling() {
-  refreshNavBadges();
+  navBadgesReady = refreshNavBadges();
   if (navBadgeTimer) clearInterval(navBadgeTimer);
   navBadgeTimer = setInterval(refreshNavBadges, 60000);
 }

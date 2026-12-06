@@ -17,7 +17,9 @@
 /* Light colours only. Scoped with :not() so they outrank, and never leak
    into, the dark tokens (same specificity + later file would otherwise win). */
 :root:not([data-theme="dark"]) {
-    --app-bg: #f5f6fa;
+    --app-bg: #ffffff;
+    --chrome-bg: #f6f7f9;
+    --nav-active-bg: rgba(17, 24, 39, 0.06);
     --surface: #ffffff;
     --surface-2: #f8f9fc;
     --surface-3: #f0f2f8;
@@ -39,9 +41,9 @@
     --accent-soft: rgba(59, 111, 212, 0.10);
     --invert-bg: #161a23;
 
-    --sidebar-bg: #ffffff;
-    --sidebar-bg-2: #f1f4fb;
-    --sidebar-border: #eceef3;
+    --sidebar-bg: var(--chrome-bg);
+    --sidebar-bg-2: rgba(17, 24, 39, 0.04);
+    --sidebar-border: #e9ebef;
     --sidebar-ink: #535a6b;
 
     --btn-secondary-bg: #eef1f7;
@@ -58,7 +60,9 @@
 }
 
 [data-theme="dark"] {
-    --app-bg: #141413;
+    --app-bg: #1c1c1b;
+    --chrome-bg: #141413;
+    --nav-active-bg: rgba(255, 255, 255, 0.07);
     --surface: #1c1c1b;
     --surface-2: #212120;
     --surface-3: #282826;
@@ -74,8 +78,8 @@
     --accent-soft: rgba(91, 143, 230, 0.14);
     --invert-bg: #3b6fd4;
 
-    --sidebar-bg: #181817;
-    --sidebar-bg-2: #252523;
+    --sidebar-bg: var(--chrome-bg);
+    --sidebar-bg-2: rgba(255, 255, 255, 0.04);
     --sidebar-border: #262625;
     --sidebar-ink: #a5a49e;
 
@@ -146,8 +150,8 @@ button, input, select, textarea {
 }
 
 .sidebar-title-sub {
-    font-weight: 500;
-    color: var(--muted-2);
+    font-weight: 700;
+    color: var(--ink);
 }
 
 .sidebar-collapse-toggle {
@@ -200,8 +204,8 @@ button, input, select, textarea {
 }
 
 .nav-item.active {
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--nav-active-bg);
+    color: var(--ink);
 }
 
 .nav-item.active .nav-icon,
@@ -235,7 +239,7 @@ button, input, select, textarea {
 }
 
 .nav-group.has-active > .nav-group-toggle .nav-icon {
-    color: var(--accent);
+    color: var(--ink);
 }
 
 .nav-group-chevron {
@@ -371,14 +375,14 @@ button, input, select, textarea {
 
 /* -------------------------------------------------------------- header -- */
 .header {
-    background: var(--app-bg);
-    border-bottom: none;
-    padding: 18px 28px 10px;
+    background: var(--chrome-bg);
+    border-bottom: 1px solid var(--sidebar-border);
+    padding: 12px 28px;
 }
 
 .header h1,
 .header-main h1 {
-    font-size: 22px;
+    font-size: 19px;
     font-weight: 800;
     letter-spacing: -0.025em;
     color: var(--ink);
@@ -468,7 +472,39 @@ button, input, select, textarea {
 
 /* ------------------------------------------------------------- content -- */
 .content {
-    padding: 12px 28px 28px;
+    padding: 22px 28px 24px;
+    background: var(--app-bg);
+    display: flex;
+    flex-direction: column;
+}
+
+/* The page's main card always reaches the bottom of the screen, so an empty
+   list still sits in a full white card rather than a short box. The visible
+   page is the one loadPage() stamped display:block on. */
+.page-content[style*="display: block"] {
+    display: flex !important;
+    flex-direction: column;
+    flex: 1 0 auto;
+}
+
+.page-content > .content-section:last-child,
+.insights-main > .content-section:last-child {
+    flex: 1 0 auto;
+    margin-bottom: 0;
+}
+
+.page-content > .insights-layout {
+    flex: 1 0 auto;
+    align-items: stretch;
+}
+
+.insights-main {
+    display: flex;
+    flex-direction: column;
+}
+
+.insights-rail {
+    align-self: start;
 }
 
 .content-section {
@@ -1226,4 +1262,143 @@ table tr:hover {
     .stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+/* Support inboxes stay full-bleed: cancel .content's padding exactly. */
+.support-page-shell {
+    margin: -22px -28px -24px;
+    width: calc(100% + 56px);
+    height: calc(100% + 46px);
+}
+
+@media (max-width: 900px) {
+    .support-page-shell {
+        margin: -8px -16px -20px;
+        width: calc(100% + 32px);
+        height: calc(100% + 28px);
+    }
+}
+
+/* ---------------------------------------------------------- overview -- */
+.stat-card-top {
+    align-items: flex-start;
+    margin-bottom: 6px;
+}
+
+.stat-card-top .stat-label {
+    margin: 0;
+}
+
+.dash-grid--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.viz-rings--fill {
+    flex: 1;
+    align-items: center;
+}
+
+.viz-rings figcaption {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: var(--ink-2);
+}
+
+.viz-rings figcaption small {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted-2);
+}
+
+.viz-ring-empty {
+    width: 104px;
+    height: 104px;
+    border-radius: 50%;
+    border: 10px solid var(--surface-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted-2);
+    font-weight: 700;
+}
+
+.overview-queue {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 -8px;
+}
+
+.overview-queue-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 8px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
+.overview-queue-row:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+}
+
+.overview-queue-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.overview-queue-track {
+    height: 7px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    overflow: hidden;
+}
+
+.overview-queue-track span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: #fab219;
+}
+
+.overview-queue-num {
+    text-align: right;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.overview-queue-empty {
+    padding: 8px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+    .dash-grid--three {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.stat-card-top {
+    min-height: 22px;
+}
+
+.dash-grid--three .viz-donut-row--tall {
+    grid-template-columns: minmax(110px, 140px) minmax(0, 1fr);
+    gap: 12px;
 }
