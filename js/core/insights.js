@@ -5,12 +5,16 @@
 // the list ("top") or as a column beside it ("rail"). loadPage() calls
 // renderPageInsights(page) after the page's own loader starts.
 //
-// Most pages are summarised from a SAMPLE: up to INSIGHTS_SAMPLE_PAGES pages
-// of the list endpoint the page already uses. When the list is bigger than
-// the sample, the cards say so ("latest 200 of 1,284"). Status counts use the
-// endpoint's own `counts` object when it returns one, which covers the whole
-// table. BACKEND_INSIGHTS.md describes the aggregate endpoint that would make
-// every card exact.
+// Pages first ask GET /admin/insights/{page} (BACKEND_INSIGHTS.md), which
+// aggregates the whole table, so every card is exact. When that answers 404
+// (no aggregate for the page yet: waiver-claims, stellar, referrals) or fails,
+// the page is summarised from a SAMPLE instead: up to INSIGHTS_SAMPLE_PAGES
+// pages of the list endpoint it already uses. When the list is bigger than the
+// sample, the cards say so ("latest 200 of 1,284"). Sampled status counts use
+// the endpoint's own `counts` object when it returns one.
+//
+// Both sources are turned into the same "summary" object, which
+// insightsRenderGeneric() draws.
 
 const INSIGHTS_PAGE_SIZE = 50;
 const INSIGHTS_SAMPLE_PAGES = 4;
@@ -56,8 +60,8 @@ const PAGE_INSIGHTS = {
   referrals: { layout: "rail", fetch: (p) => api.getClientReferrers(p), noun: "referrers", status: ["kind", "status"], statusTitle: "Referrers by type" },
   "referral-earnings": { layout: "top", fetch: (p) => api.getClientReferralEarnings(p), noun: "earnings", statusTitle: "By status", amount: ["amount_ksh", "amount"], amountTitle: "Earnings paid out" },
   affiliates: { layout: "rail", fetch: (p) => api.getAffiliateApplications(p), noun: "applications", statusTitle: "Applications" },
-  subscribers: { layout: "rail", fetch: (p) => api.getSubscribers(p), noun: "subscribers", status: ["status", "is_active", "source"], statusTitle: "Subscribers" },
-  feedback: { layout: "rail", fetch: (p) => api.getFeedback(p), noun: "feedback", status: ["rating", "status", "type"], statusTitle: "Breakdown" },
+  subscribers: { layout: "rail", fetch: (p) => api.getSubscribers(p), noun: "subscribers", status: ["status", "is_active", "source"], statusTitle: "Subscribers", statusLabels: { true: "Subscribed", false: "Unsubscribed" } },
+  feedback: { layout: "rail", fetch: (p) => api.getFeedback(p), noun: "feedback", status: ["rating", "status", "type"], statusTitle: "Breakdown", statusLabels: { true: "Flagged", false: "Not flagged" } },
   b2b: { layout: "top", fetch: (p) => api.getB2BAccessRequests(p), noun: "access requests", statusTitle: "Request outcomes" },
   "b2b-fleet": { layout: "top", fetch: (p) => api.getB2BFleetCars(p), noun: "fleet cars", status: ["review_status", "status", "state", "is_live"], statusTitle: "Review state" },
   "b2b-testimonials": { layout: "rail", fetch: (p) => api.getB2BTestimonials(p), noun: "testimonials", statusTitle: "Moderation" },
@@ -131,11 +135,11 @@ async function renderPageInsights(page) {
       await cfg.render(host, page);
       return;
     }
-    const sample = fresh ? cached.sample : await insightsSample(cfg);
-    insightsCache[page] = { at: fresh ? cached.at : Date.now(), sample };
+    const summary = fresh ? cached.summary : await insightsSummary(page, cfg);
+    insightsCache[page] = { at: fresh ? cached.at : Date.now(), summary };
     // The admin may have moved on while we were fetching.
     if (currentDashboardPage !== page) return;
-    insightsRenderGeneric(host, page, cfg, sample);
+    insightsRenderGeneric(host, page, cfg, summary);
   } catch (err) {
     console.warn(`[insights] ${page}:`, err);
     host.innerHTML = "";
@@ -215,30 +219,99 @@ function insightsFold(entries, labels) {
 }
 
 // ---------------------------------------------------------------------------
-// Generic renderer: trend + breakdown (+ money) cards
+// Summaries: one shape for both sources
+//   { empty, noun, scope,
+//     trend:  { labels, values, period, per } | null,
+//     status: { items, sub } | null,
+//     extra:  items | null,
+//     money:  { labels, values } | null }
 // ---------------------------------------------------------------------------
-function insightsRenderGeneric(host, page, cfg, sample) {
+async function insightsSummary(page, cfg) {
+  try {
+    const agg = await api.getInsights(page, 30, 6);
+    if (agg && Array.isArray(agg.daily) && Array.isArray(agg.monthly)) return insightsFromAggregate(cfg, agg);
+  } catch (err) {
+    // 404 = no aggregate for this page yet. Anything else (an older backend,
+    // a blip) also falls back: a sampled card beats an empty one.
+    if (err && err.status !== 404) console.warn(`[insights] ${page}: aggregate failed, sampling`, err);
+  }
+  return insightsFromSample(cfg, await insightsSample(cfg));
+}
+
+// "2026-11-07" / "2026-11" are calendar keys, not instants: build local dates
+// so the label never slides a day in a timezone west of UTC.
+function insightsDayLabel(iso) {
+  const [y, m, d] = String(iso).split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+function insightsMonthLabel(ym) {
+  const [y, m] = String(ym).split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "short" });
+}
+
+function insightsFromAggregate(cfg, agg) {
+  const noun = cfg.noun || "records";
+  const total = Number(agg.total) || 0;
+  const scope = `${total.toLocaleString()} total`;
+  if (!total) return { empty: true, noun, scope };
+
+  // Trend: per day over 30 days, or per month when the last 30 days are quiet.
+  let trend = {
+    labels: agg.daily.map((d) => insightsDayLabel(d.date)),
+    values: agg.daily.map((d) => d.count || 0),
+    period: "last 30 days",
+    per: "day",
+  };
+  if (trend.values.reduce((a, b) => a + b, 0) < 4) {
+    trend = {
+      labels: agg.monthly.map((m) => insightsMonthLabel(m.month)),
+      values: agg.monthly.map((m) => m.count || 0),
+      period: `last ${agg.monthly.length} months`,
+      per: "month",
+    };
+  }
+
+  let status = null;
+  const byStatus = Object.entries(agg.by_status || {}).filter(([, v]) => typeof v === "number" && v > 0);
+  if (byStatus.length) {
+    const items = insightsFold(byStatus, cfg.statusLabels);
+    const sum = items.reduce((a, b) => a + b.value, 0);
+    status = { items, sub: `${sum.toLocaleString()} ${noun} · all time` };
+  }
+
+  let extra = null;
+  const ex = cfg.extraStatus && agg.extra && agg.extra[cfg.extraStatus.field];
+  if (ex) {
+    const entries = Object.entries(ex).filter(([, v]) => typeof v === "number" && v > 0);
+    if (entries.length) extra = insightsFold(entries, cfg.extraStatus.labels);
+  }
+
+  let money = null;
+  if (cfg.amountTitle && agg.monthly.some((m) => m.amount != null)) {
+    money = {
+      labels: agg.monthly.map((m) => insightsMonthLabel(m.month)),
+      values: agg.monthly.map((m) => Number(m.amount) || 0),
+    };
+  }
+
+  return { empty: false, noun, scope, trend, status, extra, money };
+}
+
+function insightsFromSample(cfg, sample) {
   const { rows, total, counts } = sample;
   const noun = cfg.noun || "records";
-  const statusKey = insightsPick(rows, cfg.status || INSIGHT_STATUS_KEYS, isScalar);
-  const dateKey = insightsPick(rows, cfg.date || INSIGHT_DATE_KEYS, isDateish);
-  // Only money pages (those that name an amount card) get one.
-  const amountKey = cfg.amountTitle ? insightsPick(rows, cfg.amount || INSIGHT_AMOUNT_KEYS, isNumberish) : null;
   const scope =
     total != null && total > rows.length
       ? `latest ${rows.length.toLocaleString()} of ${total.toLocaleString()}`
       : `${(total != null ? total : rows.length).toLocaleString()} total`;
-  const uid = page.replace(/[^a-z0-9]/gi, "");
-  const rail = cfg.layout === "rail";
-  const cards = [];
-  const after = [];
+  if (!rows.length && !counts) return { empty: true, noun, scope };
 
-  if (!rows.length && !counts) {
-    host.innerHTML = vizCardHtml({ title: `No ${noun} yet`, subtitle: "Charts appear here once there is data.", body: "", cls: "viz-card--empty" });
-    return;
-  }
+  const statusKey = insightsPick(rows, cfg.status || INSIGHT_STATUS_KEYS, isScalar);
+  const dateKey = insightsPick(rows, cfg.date || INSIGHT_DATE_KEYS, isDateish);
+  // Only money pages (those that name an amount card) get one.
+  const amountKey = cfg.amountTitle ? insightsPick(rows, cfg.amount || INSIGHT_AMOUNT_KEYS, isNumberish) : null;
 
-  // 1) Trend: per day over 30 days, or per month when the last 30 days are quiet.
+  let trend = null;
   if (dateKey) {
     let s = vizDailySeries(rows, (r) => r[dateKey], 30);
     let period = "last 30 days";
@@ -248,26 +321,11 @@ function insightsRenderGeneric(host, page, cfg, sample) {
       period = "last 6 months";
       per = "month";
     }
-    const sum = s.values.reduce((a, b) => a + b, 0);
-    const id = `ins-${uid}-trend`;
-    cards.push(
-      vizCardHtml({
-        title: `New ${noun}`,
-        subtitle: `${sum.toLocaleString()} in the ${period}`,
-        body: vizCanvasHtml(id, rail ? 130 : cfg.compact ? 84 : 170),
-        pill: scope,
-      }),
-    );
-    after.push(() =>
-      vizBar(document.getElementById(id), {
-        labels: s.labels,
-        series: [{ label: vizLabel(noun), data: s.values, color: vizCat(0) }],
-        maxBar: per === "day" ? 12 : 30,
-      }),
-    );
+    trend = { labels: s.labels, values: s.values, period, per };
   }
 
-  // 2) Breakdown by status (full-table counts when the API gives them).
+  // Full-table counts when the list endpoint gives them.
+  let status = null;
   let items = null;
   if (counts) {
     items = insightsFold(Object.entries(counts).filter(([k]) => k !== "all" && k !== "total"), cfg.statusLabels);
@@ -276,7 +334,62 @@ function insightsRenderGeneric(host, page, cfg, sample) {
   }
   if (items && items.length) {
     const sum = items.reduce((a, b) => a + b.value, 0);
-    const sub = counts ? `${sum.toLocaleString()} ${noun} · all time` : `${sum.toLocaleString()} ${noun} · ${scope}`;
+    status = { items, sub: counts ? `${sum.toLocaleString()} ${noun} · all time` : `${sum.toLocaleString()} ${noun} · ${scope}` };
+  }
+
+  let extra = null;
+  if (cfg.extraStatus && rows.some((r) => r[cfg.extraStatus.field] !== undefined)) {
+    extra = insightsGroup(rows, cfg.extraStatus.field, cfg.extraStatus.labels);
+  }
+
+  let money = null;
+  if (amountKey && dateKey) {
+    const m = vizMonthlySeries(rows, (r) => r[dateKey], 6, (r) => r[amountKey]);
+    money = { labels: m.labels, values: m.values };
+  }
+
+  return { empty: false, noun, scope, trend, status, extra, money };
+}
+
+// ---------------------------------------------------------------------------
+// Generic renderer: trend + breakdown (+ money) cards
+// ---------------------------------------------------------------------------
+function insightsRenderGeneric(host, page, cfg, summary) {
+  const { noun, scope, trend, status, extra, money } = summary;
+  const uid = page.replace(/[^a-z0-9]/gi, "");
+  const rail = cfg.layout === "rail";
+  const cards = [];
+  const after = [];
+
+  if (summary.empty) {
+    host.innerHTML = vizCardHtml({ title: `No ${noun} yet`, subtitle: "Charts appear here once there is data.", body: "", cls: "viz-card--empty" });
+    return;
+  }
+
+  // 1) Trend.
+  if (trend) {
+    const sum = trend.values.reduce((a, b) => a + b, 0);
+    const id = `ins-${uid}-trend`;
+    cards.push(
+      vizCardHtml({
+        title: `New ${noun}`,
+        subtitle: `${sum.toLocaleString()} in the ${trend.period}`,
+        body: vizCanvasHtml(id, rail ? 130 : cfg.compact ? 84 : 170),
+        pill: scope,
+      }),
+    );
+    after.push(() =>
+      vizBar(document.getElementById(id), {
+        labels: trend.labels,
+        series: [{ label: vizLabel(noun), data: trend.values, color: vizCat(0) }],
+        maxBar: trend.per === "day" ? 12 : 30,
+      }),
+    );
+  }
+
+  // 2) Breakdown by status.
+  if (status) {
+    const { items, sub } = status;
     if (cfg.compact) {
       cards.push(vizCardHtml({ title: cfg.statusTitle || "Breakdown", subtitle: sub, body: vizStackBarHtml(items) }));
     } else if (rail || items.length > 4) {
@@ -302,29 +415,26 @@ function insightsRenderGeneric(host, page, cfg, sample) {
   }
 
   // 2b) A second breakdown (e.g. active vs inactive accounts) as rings.
-  if (cfg.extraStatus && rows.some((r) => r[cfg.extraStatus.field] !== undefined)) {
-    const ex = cfg.extraStatus;
-    const exItems = insightsGroup(rows, ex.field, ex.labels);
-    cards.push(vizCardHtml({ title: ex.title, subtitle: scope, body: vizMeterRowsHtml(exItems) }));
+  if (extra && extra.length) {
+    cards.push(vizCardHtml({ title: cfg.extraStatus.title, subtitle: scope, body: vizMeterRowsHtml(extra) }));
   }
 
   // 3) Money over time.
-  if (amountKey && dateKey && !cfg.compact) {
-    const m = vizMonthlySeries(rows, (r) => r[dateKey], 6, (r) => r[amountKey]);
-    const sum = m.values.reduce((a, b) => a + b, 0);
+  if (money && !cfg.compact) {
+    const sum = money.values.reduce((a, b) => a + b, 0);
     if (sum > 0) {
       const id = `ins-${uid}-amount`;
       cards.push(
         vizCardHtml({
           title: cfg.amountTitle || "Amount",
-          subtitle: `${vizKes(sum)} · last 6 months`,
+          subtitle: `${vizKes(sum)} · last ${money.values.length} months`,
           body: vizCanvasHtml(id, rail ? 130 : 170),
         }),
       );
       after.push(() =>
         vizLine(document.getElementById(id), {
-          labels: m.labels,
-          series: [{ label: cfg.amountTitle || "Amount", data: m.values, color: vizCat(2) }],
+          labels: money.labels,
+          series: [{ label: cfg.amountTitle || "Amount", data: money.values, color: vizCat(2) }],
           yFormat: (v) => vizShort(v),
           valueFormat: vizKes,
         }),

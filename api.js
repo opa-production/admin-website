@@ -282,6 +282,14 @@ const api = {
   getCurrentAdmin: () => apiRequest("/admin/me"),
   logout: () => apiRequest("/admin/auth/logout", { method: "POST" }),
 
+  // Whole-table aggregates for a list page's chart strip (js/core/insights.js).
+  // 404 = no aggregate for that page yet; the caller samples the list instead.
+  getInsights: (resource, days = 30, months = 6) =>
+    apiRequest(
+      `/admin/insights/${encodeURIComponent(resource)}?days=${days}&months=${months}`,
+      { background: true },
+    ),
+
   // Dashboard
   getDashboardStats: () => apiRequest("/admin/dashboard/stats"),
   getRecentActivity: () => apiRequest("/admin/dashboard/activity"),
