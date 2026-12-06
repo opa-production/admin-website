@@ -50,30 +50,58 @@ function skTable(headers, rowCount = 8) {
     </div>`;
 }
 
-// Stat tiles for the overview and revenue grids.
+// A text-sized bar. It sits inside the REAL element it stands in for
+// (.stat-value, .graph-subtitle, ...), so the line keeps that element's own
+// font size and line height and the placeholder is exactly as tall as the text.
+function skText(width) {
+  return `<span class="sk-text" style="width: ${width}"></span>`;
+}
+
+// Stat tiles for the overview and revenue grids: the real .stat-card markup
+// with bars in place of the text, so tiles don't change size when data lands.
 function skStatCards(count = 4) {
-  const card = `
-    <div class="sk-stat-card skeleton" aria-hidden="true">
-        ${skLine("58%", "10px")}
-        ${skLine("42%", "22px")}
-        ${skLine("76%", "9px")}
+  const widths = [
+    ["46%", "34%", "72%"],
+    ["38%", "44%", "64%"],
+    ["30%", "38%", "70%"],
+    ["54%", "30%", "60%"],
+  ];
+  let out = "";
+  for (let i = 0; i < count; i++) {
+    const [l, v, sub] = widths[i % widths.length];
+    out += `
+    <div class="stat-card sk-card skeleton" aria-hidden="true">
+        <div class="stat-label">${skText(l)}</div>
+        <div class="stat-value">${skText(v)}</div>
+        <div class="stat-subvalue">${skText(sub)}</div>
     </div>`;
-  return card.repeat(count);
+  }
+  return out;
 }
 
-// Chart placeholder: one flat plot area, sized by the card it sits in. The
-// card's real heading stays visible — only the data region is stood in for.
+// Plot placeholder: a few faint bars over a baseline, absolutely filling the
+// chart's own canvas box (so it is exactly the plot's size).
 function skChartBody() {
-  return `<div class="sk-chart skeleton" aria-hidden="true"><span class="sk-plot"></span></div>`;
+  const bars = [46, 62, 38, 70, 54, 80, 58, 66, 44, 74]
+    .map((h) => `<span style="height:${h}%"></span>`)
+    .join("");
+  return `<div class="sk-chart skeleton" aria-hidden="true"><div class="sk-plot">${bars}</div></div>`;
 }
 
-// Swap every chart canvas inside `root` for a plot placeholder.
+// Cover each chart area inside `root` with a plot placeholder. Cards built on
+// .viz-canvas get the placeholder inside that box; older cards get it in
+// place of their canvas.
 function skShowCharts(root) {
   document.querySelectorAll(`${root} .graph-container`).forEach((container) => {
-    if (container.querySelector(".sk-chart")) return;
+    if (container.querySelector(".sk-chart") || !container.querySelector("canvas")) return;
     container.classList.add("is-loading");
     container.setAttribute("aria-busy", "true");
-    container.insertAdjacentHTML("beforeend", skChartBody());
+    const boxes = container.querySelectorAll(".viz-canvas");
+    if (boxes.length) {
+      boxes.forEach((box) => box.insertAdjacentHTML("beforeend", skChartBody()));
+    } else {
+      container.insertAdjacentHTML("beforeend", skChartBody());
+    }
   });
 }
 
@@ -81,7 +109,7 @@ function skHideCharts(root) {
   document.querySelectorAll(`${root} .graph-container`).forEach((container) => {
     container.classList.remove("is-loading");
     container.removeAttribute("aria-busy");
-    container.querySelector(".sk-chart")?.remove();
+    container.querySelectorAll(".sk-chart").forEach((el) => el.remove());
   });
 }
 
@@ -126,3 +154,10 @@ function skMessageBubbles(count = 5) {
   }
   return out;
 }
+
+// First paint, before the app has booted and fetched anything: give the chart
+// pages their plot placeholders straight away, so cards aren't blank while the
+// session loads. Each page's loader clears them with skHideCharts().
+document.addEventListener("DOMContentLoaded", () => {
+  ["#dashboardPage", "#revenuePage", "#b2bRevenuePage"].forEach(skShowCharts);
+});

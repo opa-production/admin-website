@@ -75,25 +75,25 @@
                     <!-- Skeleton placeholders paint before the stats request resolves;
                          dashboard-home.js swaps them for the real cards. -->
                     <div class="stats-grid" id="statsGrid" aria-busy="true">
-                        <div class="sk-stat-card skeleton" aria-hidden="true">
-                            <span class="sk-line" style="width: 58%; height: 10px"></span>
-                            <span class="sk-line" style="width: 42%; height: 22px"></span>
-                            <span class="sk-line" style="width: 76%; height: 9px"></span>
+                        <div class="stat-card sk-card skeleton" aria-hidden="true">
+                            <div class="stat-label"><span class="sk-text" style="width: 46%"></span></div>
+                            <div class="stat-value"><span class="sk-text" style="width: 34%"></span></div>
+                            <div class="stat-subvalue"><span class="sk-text" style="width: 72%"></span></div>
                         </div>
-                        <div class="sk-stat-card skeleton" aria-hidden="true">
-                            <span class="sk-line" style="width: 58%; height: 10px"></span>
-                            <span class="sk-line" style="width: 42%; height: 22px"></span>
-                            <span class="sk-line" style="width: 76%; height: 9px"></span>
+                        <div class="stat-card sk-card skeleton" aria-hidden="true">
+                            <div class="stat-label"><span class="sk-text" style="width: 38%"></span></div>
+                            <div class="stat-value"><span class="sk-text" style="width: 44%"></span></div>
+                            <div class="stat-subvalue"><span class="sk-text" style="width: 64%"></span></div>
                         </div>
-                        <div class="sk-stat-card skeleton" aria-hidden="true">
-                            <span class="sk-line" style="width: 58%; height: 10px"></span>
-                            <span class="sk-line" style="width: 42%; height: 22px"></span>
-                            <span class="sk-line" style="width: 76%; height: 9px"></span>
+                        <div class="stat-card sk-card skeleton" aria-hidden="true">
+                            <div class="stat-label"><span class="sk-text" style="width: 30%"></span></div>
+                            <div class="stat-value"><span class="sk-text" style="width: 38%"></span></div>
+                            <div class="stat-subvalue"><span class="sk-text" style="width: 70%"></span></div>
                         </div>
-                        <div class="sk-stat-card skeleton" aria-hidden="true">
-                            <span class="sk-line" style="width: 58%; height: 10px"></span>
-                            <span class="sk-line" style="width: 42%; height: 22px"></span>
-                            <span class="sk-line" style="width: 76%; height: 9px"></span>
+                        <div class="stat-card sk-card skeleton" aria-hidden="true">
+                            <div class="stat-label"><span class="sk-text" style="width: 54%"></span></div>
+                            <div class="stat-value"><span class="sk-text" style="width: 30%"></span></div>
+                            <div class="stat-subvalue"><span class="sk-text" style="width: 60%"></span></div>
                         </div>
                     </div>
                     <div class="dash-grid dash-grid--hero">
@@ -154,7 +154,14 @@
                                 <h3>Needs attention</h3>
                                 <span class="graph-subtitle" id="overviewQueueSubtitle">Items waiting on an admin</span>
                             </div>
-                            <div class="overview-queue" id="overviewQueue"></div>
+                            <div class="overview-queue" id="overviewQueue">
+                                <div class="overview-queue-row skeleton" aria-hidden="true"><span class="overview-queue-label"><span class="sk-text" style="width: 46%"></span></span><span class="overview-queue-track"><span class="sk-track" style="width: 90%"></span></span><span class="overview-queue-num"><span class="sk-text" style="width: 22px"></span></span></div>
+                                <div class="overview-queue-row skeleton" aria-hidden="true"><span class="overview-queue-label"><span class="sk-text" style="width: 38%"></span></span><span class="overview-queue-track"><span class="sk-track" style="width: 78%"></span></span><span class="overview-queue-num"><span class="sk-text" style="width: 22px"></span></span></div>
+                                <div class="overview-queue-row skeleton" aria-hidden="true"><span class="overview-queue-label"><span class="sk-text" style="width: 52%"></span></span><span class="overview-queue-track"><span class="sk-track" style="width: 66%"></span></span><span class="overview-queue-num"><span class="sk-text" style="width: 22px"></span></span></div>
+                                <div class="overview-queue-row skeleton" aria-hidden="true"><span class="overview-queue-label"><span class="sk-text" style="width: 34%"></span></span><span class="overview-queue-track"><span class="sk-track" style="width: 54%"></span></span><span class="overview-queue-num"><span class="sk-text" style="width: 22px"></span></span></div>
+                                <div class="overview-queue-row skeleton" aria-hidden="true"><span class="overview-queue-label"><span class="sk-text" style="width: 44%"></span></span><span class="overview-queue-track"><span class="sk-track" style="width: 42%"></span></span><span class="overview-queue-num"><span class="sk-text" style="width: 22px"></span></span></div>
+                                <div class="overview-queue-row skeleton" aria-hidden="true"><span class="overview-queue-label"><span class="sk-text" style="width: 40%"></span></span><span class="overview-queue-track"><span class="sk-track" style="width: 30%"></span></span><span class="overview-queue-num"><span class="sk-text" style="width: 22px"></span></span></div>
+                            </div>
                         </div>
                     </div>
                     <div class="dash-grid dash-grid--three">
@@ -957,25 +964,25 @@
                         <!-- Skeletons paint before the revenue request resolves;
                              revenue.js swaps them for the real cards. -->
                         <div class="stats-grid" id="revenueStatsGrid" aria-busy="true">
-                            <div class="sk-stat-card skeleton" aria-hidden="true">
-                                <span class="sk-line" style="width: 58%; height: 10px"></span>
-                                <span class="sk-line" style="width: 42%; height: 22px"></span>
-                                <span class="sk-line" style="width: 76%; height: 9px"></span>
+                            <div class="stat-card sk-card skeleton" aria-hidden="true">
+                                <div class="stat-label"><span class="sk-text" style="width: 46%"></span></div>
+                                <div class="stat-value"><span class="sk-text" style="width: 34%"></span></div>
+                                <div class="stat-subvalue"><span class="sk-text" style="width: 72%"></span></div>
                             </div>
-                            <div class="sk-stat-card skeleton" aria-hidden="true">
-                                <span class="sk-line" style="width: 58%; height: 10px"></span>
-                                <span class="sk-line" style="width: 42%; height: 22px"></span>
-                                <span class="sk-line" style="width: 76%; height: 9px"></span>
+                            <div class="stat-card sk-card skeleton" aria-hidden="true">
+                                <div class="stat-label"><span class="sk-text" style="width: 38%"></span></div>
+                                <div class="stat-value"><span class="sk-text" style="width: 44%"></span></div>
+                                <div class="stat-subvalue"><span class="sk-text" style="width: 64%"></span></div>
                             </div>
-                            <div class="sk-stat-card skeleton" aria-hidden="true">
-                                <span class="sk-line" style="width: 58%; height: 10px"></span>
-                                <span class="sk-line" style="width: 42%; height: 22px"></span>
-                                <span class="sk-line" style="width: 76%; height: 9px"></span>
+                            <div class="stat-card sk-card skeleton" aria-hidden="true">
+                                <div class="stat-label"><span class="sk-text" style="width: 30%"></span></div>
+                                <div class="stat-value"><span class="sk-text" style="width: 38%"></span></div>
+                                <div class="stat-subvalue"><span class="sk-text" style="width: 70%"></span></div>
                             </div>
-                            <div class="sk-stat-card skeleton" aria-hidden="true">
-                                <span class="sk-line" style="width: 58%; height: 10px"></span>
-                                <span class="sk-line" style="width: 42%; height: 22px"></span>
-                                <span class="sk-line" style="width: 76%; height: 9px"></span>
+                            <div class="stat-card sk-card skeleton" aria-hidden="true">
+                                <div class="stat-label"><span class="sk-text" style="width: 54%"></span></div>
+                                <div class="stat-value"><span class="sk-text" style="width: 30%"></span></div>
+                                <div class="stat-subvalue"><span class="sk-text" style="width: 60%"></span></div>
                             </div>
                         </div>
                         <div class="dash-grid dash-grid--hero">

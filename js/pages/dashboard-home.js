@@ -45,13 +45,10 @@ function hideDashboardSkeleton() {
 }
 
 
-function dashTile({ label, value, sub, spark, sparkColor }) {
+function dashTile({ label, value, sub }) {
   return `
     <div class="stat-card">
-        <div class="stat-card-top">
-            <div class="stat-label">${label}</div>
-            ${spark ? vizSparkHtml(spark, sparkColor, { w: 72, h: 22 }) : ""}
-        </div>
+        <div class="stat-label">${label}</div>
         <div class="stat-value">${value}</div>
         <div class="stat-subvalue">${sub}</div>
     </div>`;
@@ -90,15 +87,11 @@ async function loadDashboard() {
         label: "Hosts",
         value: fmt(stats.total_hosts),
         sub: `${fmt(stats.active_hosts)} active · ${fmt(stats.inactive_hosts)} inactive`,
-        spark: hostsK.verified_series.slice(-14),
-        sparkColor: vizCat(0),
       }) +
       dashTile({
         label: "Clients",
         value: fmt(stats.total_clients),
         sub: `${fmt(stats.active_clients)} active · ${fmt(stats.inactive_clients)} inactive`,
-        spark: clientsK.verified_series.slice(-14),
-        sparkColor: vizCat(2),
       }) +
       dashTile({
         label: "Cars",
@@ -402,7 +395,17 @@ function createOverviewUsers(stats) {
 async function renderOverviewQueue() {
   const el = document.getElementById("overviewQueue");
   if (!el) return;
-  el.innerHTML = '<div class="overview-queue-empty">Checking queues…</div>';
+  if (!el.querySelector(".overview-queue-row")) {
+    el.innerHTML = ["46%", "38%", "52%", "34%", "44%", "40%"]
+      .map(
+        (w, i) => `<div class="overview-queue-row skeleton" aria-hidden="true">
+        <span class="overview-queue-label">${skText(w)}</span>
+        <span class="overview-queue-track"><span class="sk-track" style="width:${90 - i * 12}%"></span></span>
+        <span class="overview-queue-num">${skText("22px")}</span>
+      </div>`,
+      )
+      .join("");
+  }
   try {
     await navBadgesReady;
   } catch (e) {

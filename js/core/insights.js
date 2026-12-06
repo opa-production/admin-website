@@ -67,7 +67,6 @@ const PAGE_INSIGHTS = {
   "b2b-testimonials": { layout: "rail", fetch: (p) => api.getB2BTestimonials(p), noun: "testimonials", statusTitle: "Moderation" },
   newsroom: { layout: "rail", fetch: () => api.getNewsroomArticles(""), noun: "stories", statusTitle: "Stories by status", date: ["published_at", "created_at"], single: true },
   "status-incidents": { layout: "rail", fetch: () => api.getStatusIncidents(50), noun: "incidents", status: ["status", "severity", "impact"], statusTitle: "Incidents", single: true },
-  "fuel-prices": { layout: "top", render: insightsFuel },
   "chauffeur-applications": { layout: "rail", fetch: (p) => api.getChauffeurApplications(p), noun: "applications", statusTitle: "Applications", date: ["submitted_at", "created_at"] },
   "chauffeur-drivers": { layout: "rail", fetch: (p) => api.getChauffeurs(p), noun: "drivers", statusTitle: "Drivers by status" },
   "driving-licences": { layout: "rail", fetch: (p) => api.getDrivingLicences(p), noun: "licences", status: ["verified", "is_verified", "status"], statusTitle: "Verification", statusLabels: { true: "Verified", false: "Not verified" } },
@@ -112,9 +111,20 @@ function insightsHost(page, layout, compact) {
   return host;
 }
 
-function insightsSkeleton(host, n) {
+// Placeholder cards built from the real card markup (title, subtitle, plot
+// box at the real plot height), so nothing jumps when the data lands.
+function insightsSkeleton(host, n, plotHeight) {
+  host.dataset.cards = String(n);
   host.innerHTML = Array.from({ length: n })
-    .map(() => `<section class="viz-card viz-card--loading" aria-hidden="true"><span class="sk-line skeleton" style="width:45%;height:11px"></span><span class="sk-line skeleton" style="width:30%;height:9px"></span><div class="viz-skel-plot skeleton"></div></section>`)
+    .map(
+      (_, i) => `<section class="viz-card sk-card skeleton" aria-hidden="true">
+        <header class="viz-card-head"><div>
+          <h3 class="viz-card-title">${skText(i ? "110px" : "130px")}</h3>
+          <p class="viz-card-sub">${skText(i ? "170px" : "150px")}</p>
+        </div></header>
+        <div class="viz-canvas" style="height:${plotHeight}px">${skChartBody()}</div>
+      </section>`,
+    )
     .join("");
 }
 
@@ -128,7 +138,7 @@ async function renderPageInsights(page) {
 
   const cached = insightsCache[page];
   const fresh = cached && Date.now() - cached.at < INSIGHTS_TTL_MS;
-  if (!cached) insightsSkeleton(host, 2);
+  if (!cached) insightsSkeleton(host, 2, cfg.layout === "rail" ? 130 : 170);
 
   try {
     if (cfg.render) {
@@ -501,66 +511,4 @@ async function insightsBookings(host) {
     maxBar: 12,
     footer: (items) => `Total: ${items.reduce((s, i) => s + (i.raw || 0), 0)}`,
   });
-}
-
-// Fuel prices: national pump price per fuel type over time.
-async function insightsFuel(host) {
-  host.dataset.cards = "2";
-  const rows = await api.getAdminFuelPrices({ limit: 300 });
-  if (currentDashboardPage !== "fuel-prices") return;
-  const national = (Array.isArray(rows) ? rows : []).filter((r) => !r.town);
-  if (!national.length) {
-    host.innerHTML = vizCardHtml({ title: "No national prices yet", subtitle: "Enter EPRA's monthly prices to see the trend.", body: "", cls: "viz-card--empty" });
-    return;
-  }
-  const dates = Array.from(new Set(national.map((r) => r.effective_from))).sort().slice(-12);
-  const fuels = Array.from(new Set(national.map((r) => r.fuel_type))).slice(0, 4);
-  const price = (f, d) => {
-    const hit = national.find((r) => r.fuel_type === f && r.effective_from === d);
-    return hit ? Number(hit.price_per_unit) : null;
-  };
-  const series = fuels.map((f, i) => ({ label: vizLabel(f), data: dates.map((d) => price(f, d)), color: vizCat(i), fill: false }));
-  const latest = fuels.map((f, i) => {
-    const d = [...dates].reverse().find((x) => price(f, x) != null);
-    const prevD = [...dates].reverse().filter((x) => price(f, x) != null)[1];
-    const now = price(f, d);
-    const prev = prevD ? price(f, prevD) : null;
-    return { label: vizLabel(f), now, delta: prev != null ? now - prev : null, color: vizCat(i) };
-  });
-
-  host.innerHTML =
-    vizCardHtml({
-      title: "National pump prices",
-      subtitle: `KES per unit · ${dates.length} price period${dates.length === 1 ? "" : "s"}`,
-      legend: vizLegendHtml(series.map((s) => ({ label: s.label, color: s.color }))),
-      body: vizCanvasHtml("insFuelTrend", 190),
-      cls: "viz-card--wide",
-    }) +
-    vizCardHtml({
-      title: "Current prices",
-      subtitle: "Change vs the previous period",
-      body: `<div class="viz-stat-list">${latest
-        .map(
-          (l) => `<div class="viz-stat-row"><span class="viz-meter-label"><span class="viz-legend-swatch" style="background:${l.color}"></span>${escapeHtml(l.label)}</span>
-            <span class="viz-stat-num">${l.now == null ? "—" : "KES " + l.now.toFixed(2)}${
-              l.delta == null || l.delta === 0
-                ? ""
-                : ` <small class="viz-delta ${l.delta > 0 ? "up" : "down"}">${l.delta > 0 ? "▲" : "▼"} ${Math.abs(l.delta).toFixed(2)}</small>`
-            }</span></div>`,
-        )
-        .join("")}</div>`,
-    });
-  vizLine(document.getElementById("insFuelTrend"), {
-    labels: dates.map((d) => fmtDate(d)),
-    series,
-    yFormat: (v) => v,
-    valueFormat: (v) => (v == null ? "—" : "KES " + Number(v).toFixed(2)),
-  });
-  // Prices sit far from zero: don't force the axis to start there.
-  const ch = Chart.getChart(document.getElementById("insFuelTrend"));
-  if (ch) {
-    ch.options.scales.y.beginAtZero = false;
-    ch.options.spanGaps = true;
-    ch.update();
-  }
 }

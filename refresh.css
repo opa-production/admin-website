@@ -1402,3 +1402,203 @@ table tr:hover {
     grid-template-columns: minmax(110px, 140px) minmax(0, 1fr);
     gap: 12px;
 }
+
+/* ==================== Light-mode sidebar ====================
+   A deeper grey than the top bar so the panel reads as its own surface. */
+:root:not([data-theme="dark"]) {
+    --sidebar-bg: #e9ecf1;
+    --sidebar-bg-2: rgba(17, 24, 39, 0.05);
+    --nav-active-bg: rgba(17, 24, 39, 0.08);
+}
+
+:root:not([data-theme="dark"]) .sidebar {
+    border-right-color: #dde1e8;
+}
+
+/* ==================== Page loader ====================
+   Two orbits on tilted planes; the second is Ardena blue. Injected into every
+   `.loading` block by js/core/ui.js. */
+.loading {
+    gap: 0;
+    padding: 56px 40px;
+}
+
+.loader {
+    --color-1: var(--ink);
+    --color-2: var(--accent);
+    --size: 1px;
+
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    font-size: 16px;
+    transform: rotateZ(45deg);
+    perspective: calc(1000 * var(--size));
+    border-radius: 50%;
+    width: calc(48 * var(--size));
+    height: calc(48 * var(--size));
+    color: var(--color-1);
+}
+
+.loader::before,
+.loader::after {
+    content: "";
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: inherit;
+    height: inherit;
+    border-radius: 50%;
+    transform: rotateX(70deg);
+    animation: 1s loader-spin linear infinite;
+}
+
+.loader::after {
+    color: var(--color-2);
+    transform: rotateY(70deg);
+    animation-delay: 0.4s;
+}
+
+@keyframes loader-spin {
+    0%, 100% { box-shadow: 0.2em 0 0 0 currentcolor; }
+    12% { box-shadow: 0.2em 0.2em 0 0 currentcolor; }
+    25% { box-shadow: 0 0.2em 0 0 currentcolor; }
+    37% { box-shadow: -0.2em 0.2em 0 0 currentcolor; }
+    50% { box-shadow: -0.2em 0 0 0 currentcolor; }
+    62% { box-shadow: -0.2em -0.2em 0 0 currentcolor; }
+    75% { box-shadow: 0 -0.2em 0 0 currentcolor; }
+    87% { box-shadow: 0.2em -0.2em 0 0 currentcolor; }
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ==================== Skeletons ====================
+   Faint, flat blocks inside the real components' own markup, so each
+   placeholder is exactly the size of what it stands in for. */
+:root:not([data-theme="dark"]) {
+    --sk-fill: rgba(17, 24, 39, 0.055);
+    --shimmer-0: rgba(255, 255, 255, 0);
+    --shimmer: rgba(255, 255, 255, 0.55);
+}
+
+[data-theme="dark"] {
+    --sk-fill: rgba(255, 255, 255, 0.055);
+    --shimmer-0: rgba(255, 255, 255, 0);
+    --shimmer: rgba(255, 255, 255, 0.035);
+}
+
+.skeleton::after {
+    animation-duration: 1.8s;
+}
+
+.sk-line,
+.sk-text,
+.sk-conv-avatar,
+.sk-msg-avatar,
+.sk-msg-bubble,
+.sk-inline,
+.sk-track,
+.graph-container.is-loading .graph-subtitle-pending {
+    background: var(--sk-fill);
+    border-radius: 6px;
+}
+
+.sk-conv-avatar,
+.sk-msg-avatar {
+    border-radius: 50%;
+}
+
+.sk-msg-bubble {
+    border-radius: 14px;
+}
+
+/* A bar the height of the surrounding text, sitting on its line box. */
+.sk-text {
+    display: inline-block;
+    max-width: 100%;
+    height: 0.72em;
+    vertical-align: middle;
+}
+
+/* Real card shells: keep border/padding, drop the text colour. */
+.sk-card {
+    color: transparent;
+    pointer-events: none;
+}
+
+.overview-queue-row.skeleton {
+    cursor: default;
+}
+
+.sk-track {
+    display: block;
+    height: 100%;
+}
+
+/* Chart placeholder: faint bars on a baseline, filling the plot box. */
+.viz-canvas > .sk-chart {
+    position: absolute;
+    inset: 0;
+}
+
+.sk-chart {
+    flex: 1;
+    min-height: 120px;
+    display: flex;
+}
+
+.viz-canvas > .sk-chart {
+    min-height: 0;
+}
+
+.sk-plot {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 6%;
+    padding: 8px 4px 0;
+    background: none;
+    border-bottom: 1px solid var(--sk-fill);
+}
+
+.sk-plot > span {
+    flex: 1;
+    background: var(--sk-fill);
+    border-radius: 4px 4px 0 0;
+}
+
+/* Donut cards: one faint ring instead of bars. */
+.viz-donut-row .sk-plot {
+    border: none;
+    padding: 0;
+    align-items: stretch;
+}
+
+.viz-donut-row .sk-plot > span {
+    display: none;
+}
+
+.viz-donut-row .sk-plot::before {
+    content: "";
+    flex: 1;
+    border-radius: 50%;
+    border: 16px solid var(--sk-fill);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loader::before,
+    .loader::after {
+        animation-duration: 2.4s;
+    }
+}

@@ -438,35 +438,28 @@ function initCustomSelect(root, hiddenInput, onChange) {
   });
 }
 
-// ------------------------------------------------------------ ScaleLoader ----
-// Every `<div class="loading">…</div>` in the app renders as a ScaleLoader:
-// five bars scaling in a staggered wave. Rather than edit ~50 call sites (and
-// every future one), the markup is upgraded in place — the same approach as the
-// alert() override above, so existing code gets the new look for free.
-const SCALE_LOADER_BARS = 5;
-
+// ----------------------------------------------------------------- Loader ----
+// Every `<div class="loading">…</div>` in the app renders the orbit loader
+// (`<span class="loader">`, styled in refresh.css). Rather than edit ~50 call
+// sites (and every future one), the markup is upgraded in place.
 function upgradeLoadingElement(el) {
   if (!el || el.dataset.loaderReady === "true") return;
   el.dataset.loaderReady = "true";
 
-  // Keep whatever message the caller wrote ("Loading hosts...") as a caption.
-  const message = el.textContent.trim();
+  // Keep whatever message the caller wrote ("Loading hosts...") for screen
+  // readers; visually it's just the loader.
+  const message = el.textContent.trim() || "Loading";
   el.textContent = "";
 
-  const bars = document.createElement("span");
-  bars.className = "scale-loader";
-  bars.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < SCALE_LOADER_BARS; i++) {
-    bars.appendChild(document.createElement("span"));
-  }
-  el.appendChild(bars);
+  const loader = document.createElement("span");
+  loader.className = "loader";
+  loader.setAttribute("aria-hidden", "true");
+  el.appendChild(loader);
 
-  if (message) {
-    const label = document.createElement("span");
-    label.className = "loading-text";
-    label.textContent = message;
-    el.appendChild(label);
-  }
+  const label = document.createElement("span");
+  label.className = "sr-only";
+  label.textContent = message;
+  el.appendChild(label);
   el.setAttribute("role", "status");
 }
 
