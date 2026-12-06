@@ -52,13 +52,13 @@ const PAGE_INSIGHTS = {
     layout: "top", fetch: (p) => api.getPaymentMethods(p), noun: "payment methods",
     status: ["method_type", "type", "payment_type", "provider", "method"], statusTitle: "By type",
   },
-  withdrawals: { layout: "top", fetch: (p) => api.getWithdrawals(p), noun: "withdrawals", statusTitle: "By status", amountTitle: "Amount requested" },
-  refunds: { layout: "top", fetch: (p) => api.getRefunds(p), noun: "refunds", statusTitle: "By status", amount: ["amount_refund", "amount"], amountTitle: "Refunded amount" },
-  "deposit-claims": { layout: "top", fetch: (p) => api.getDepositClaims(p), noun: "claims", statusTitle: "Claim outcomes", amountTitle: "Amount claimed" },
-  "waiver-claims": { layout: "top", fetch: (p) => api.getWaiverClaims(p), noun: "claims", statusTitle: "Claim outcomes", amountTitle: "Amount claimed" },
+  withdrawals: { flow: "out", layout: "top", fetch: (p) => api.getWithdrawals(p), noun: "withdrawals", statusTitle: "By status", amountTitle: "Amount requested" },
+  refunds: { flow: "out", layout: "top", fetch: (p) => api.getRefunds(p), noun: "refunds", statusTitle: "By status", amount: ["amount_refund", "amount"], amountTitle: "Refunded amount" },
+  "deposit-claims": { flow: "out", layout: "top", fetch: (p) => api.getDepositClaims(p), noun: "claims", statusTitle: "Claim outcomes", amountTitle: "Amount claimed" },
+  "waiver-claims": { flow: "out", layout: "top", fetch: (p) => api.getWaiverClaims(p), noun: "claims", statusTitle: "Claim outcomes", amountTitle: "Amount claimed" },
   stellar: { layout: "top", fetch: (p) => api.getStellarTransactions(p), noun: "transactions", status: ["status", "state"], statusTitle: "Transaction status", amount: ["amount_kes"], amountTitle: "Volume (KES)" },
   referrals: { layout: "rail", fetch: (p) => api.getClientReferrers(p), noun: "referrers", status: ["kind", "status"], statusTitle: "Referrers by type" },
-  "referral-earnings": { layout: "top", fetch: (p) => api.getClientReferralEarnings(p), noun: "earnings", statusTitle: "By status", amount: ["amount_ksh", "amount"], amountTitle: "Earnings paid out" },
+  "referral-earnings": { flow: "out", layout: "top", fetch: (p) => api.getClientReferralEarnings(p), noun: "earnings", statusTitle: "By status", amount: ["amount_ksh", "amount"], amountTitle: "Earnings paid out" },
   affiliates: { layout: "rail", fetch: (p) => api.getAffiliateApplications(p), noun: "applications", statusTitle: "Applications" },
   subscribers: { layout: "rail", fetch: (p) => api.getSubscribers(p), noun: "subscribers", status: ["status", "is_active", "source"], statusTitle: "Subscribers", statusLabels: { true: "Subscribed", false: "Unsubscribed" } },
   feedback: { layout: "rail", fetch: (p) => api.getFeedback(p), noun: "feedback", status: ["rating", "status", "type"], statusTitle: "Breakdown", statusLabels: { true: "Flagged", false: "Not flagged" } },
@@ -70,9 +70,9 @@ const PAGE_INSIGHTS = {
   "chauffeur-applications": { layout: "rail", fetch: (p) => api.getChauffeurApplications(p), noun: "applications", statusTitle: "Applications", date: ["submitted_at", "created_at"] },
   "chauffeur-drivers": { layout: "rail", fetch: (p) => api.getChauffeurs(p), noun: "drivers", statusTitle: "Drivers by status" },
   "driving-licences": { layout: "rail", fetch: (p) => api.getDrivingLicences(p), noun: "licences", status: ["verified", "is_verified", "status"], statusTitle: "Verification", statusLabels: { true: "Verified", false: "Not verified" } },
-  "chauffeur-hires": { layout: "top", fetch: (p) => api.getChauffeurBookings(p), noun: "hires", statusTitle: "Hire status", amount: ["total", "amount_paid"], amountTitle: "Hire value" },
-  "chauffeur-withdrawals": { layout: "top", fetch: (p) => api.getChauffeurPayouts(p), noun: "payouts", statusTitle: "Payout status", amountTitle: "Payout amount" },
-  "chauffeur-refunds": { layout: "top", fetch: (p) => api.getChauffeurRefunds(p), noun: "refunds", statusTitle: "Refund status", amountTitle: "Refunded" },
+  "chauffeur-hires": { flow: "in", layout: "top", fetch: (p) => api.getChauffeurBookings(p), noun: "hires", statusTitle: "Hire status", amount: ["total", "amount_paid"], amountTitle: "Hire value" },
+  "chauffeur-withdrawals": { flow: "out", layout: "top", fetch: (p) => api.getChauffeurPayouts(p), noun: "payouts", statusTitle: "Payout status", amountTitle: "Payout amount" },
+  "chauffeur-refunds": { flow: "out", layout: "top", fetch: (p) => api.getChauffeurRefunds(p), noun: "refunds", statusTitle: "Refund status", amountTitle: "Refunded" },
 };
 
 // ---------------------------------------------------------------------------
@@ -436,14 +436,14 @@ function insightsRenderGeneric(host, page, cfg, summary) {
       cards.push(
         vizCardHtml({
           title: cfg.amountTitle || "Amount",
-          subtitle: `${vizKes(sum)} · last ${money.values.length} months`,
+          subtitle: `<span class="${cfg.flow ? `money-${cfg.flow}` : ""}">${vizKes(sum)}</span> · last ${money.values.length} months`,
           body: vizCanvasHtml(id, rail ? 130 : 170),
         }),
       );
       after.push(() =>
         vizLine(document.getElementById(id), {
           labels: money.labels,
-          series: [{ label: cfg.amountTitle || "Amount", data: money.values, color: vizCat(2) }],
+          series: [{ label: cfg.amountTitle || "Amount", data: money.values, color: vizMoneyColor(cfg.flow) }],
           yFormat: (v) => vizShort(v),
           valueFormat: vizKes,
         }),

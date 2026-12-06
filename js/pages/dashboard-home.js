@@ -300,7 +300,7 @@ function createOverviewRevenue(data) {
   });
   const total = data.total_revenue ?? data.commission ?? 0;
   const sub = document.getElementById("overviewRevenueSubtitle");
-  if (sub) sub.innerHTML = `<span class="viz-hero">${vizKesShort(total)}</span> earned all time`;
+  if (sub) sub.innerHTML = `<span class="viz-hero money-in">${vizKesShort(total)}</span> earned all time`;
   const legend = document.getElementById("overviewRevenueLegend");
   if (legend) legend.innerHTML = vizLegendHtml(series.map((x) => ({ label: x.label, color: x.color })));
 
@@ -325,7 +325,7 @@ function createOverviewB2B(data) {
     valueFormat: vizKes,
   });
   const sub = document.getElementById("overviewB2BSubtitle");
-  if (sub) sub.innerHTML = `<span class="viz-hero">${vizKesShort(t.all_time)}</span> collected all time`;
+  if (sub) sub.innerHTML = `<span class="viz-hero money-in">${vizKesShort(t.all_time)}</span> collected all time`;
   const legend = document.getElementById("overviewB2BLegend");
   if (legend) {
     legend.innerHTML = `<span class="viz-legend-item">Paying<b>${(subs.fleet_paid || 0).toLocaleString()} of ${(subs.active_workspaces || 0).toLocaleString()}</b></span>

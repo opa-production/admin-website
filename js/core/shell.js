@@ -53,6 +53,8 @@ const NAV_ICONS = {
     '<path d="M12 3l8 3v5c0 4.5-3.2 8-8 10-4.8-2-8-5.5-8-10V6z"></path><path d="M9 12h6"></path><path d="M12 9v6"></path>',
   stellar:
     '<path d="M12 3l2.4 5.6L20 9.5l-4.3 3.9 1.2 5.9L12 16.4l-4.9 2.9 1.2-5.9L4 9.5l5.6-.9z"></path>',
+  "service-health":
+    '<path d="M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.5-8 11-8 11z"></path><polyline points="7 12 10 12 11.5 9.5 13 14 14.5 12 17 12"></polyline>',
   "status-incidents":
     '<polyline points="3 12 7 12 10 5 14 19 17 12 21 12"></polyline>',
   "fuel-prices":
@@ -96,6 +98,7 @@ const NAV_ITEMS = [
   { page: "dashboard", label: "Overview", icon: "dashboard" },
   { page: "bookings", label: "Bookings", icon: "bookings" },
   { page: "revenue", label: "Revenue", icon: "revenue" },
+  { page: "service-health", label: "Service health", icon: "service-health" },
 
   { page: "hosts", label: "Hosts", icon: "hosts", group: "marketplace" },
   { page: "clients", label: "Clients", icon: "clients", group: "marketplace" },
@@ -325,6 +328,9 @@ async function navQueueTotal(path, params) {
 // endpoint not deployed, offline) leaves the others — and its own last
 // value — alone.
 const NAV_BADGE_SOURCES = [
+  // Outside services that are down right now (BACKEND_SERVICE_HEALTH.md).
+  ["service-health", async () =>
+    ((await api.getServiceHealth({ background: true })).services || []).filter((s) => s.status === "down").length],
   // Cars awaiting verification (neither approved nor rejected yet).
   ["cars", async () =>
     (await api.getVerificationQueueStats({ background: true })).cars_awaiting_verification],

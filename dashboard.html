@@ -853,6 +853,14 @@
 
                 <!-- Fuel prices: EPRA's monthly pump prices behind the renter's
                      fuel estimate in the app. See js/pages/fuel-prices.js. -->
+                <!-- Service health: live state of every outside integration.
+                     See js/pages/service-health.js and BACKEND_SERVICE_HEALTH.md. -->
+                <div id="serviceHealthPage" class="page-content" style="display: none;">
+                    <div class="content-section">
+                        <div id="serviceHealthContent"></div>
+                    </div>
+                </div>
+
                 <div id="fuelPricesPage" class="page-content" style="display: none;">
                     <div class="content-section">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
@@ -2048,6 +2056,7 @@
     <script src="js/pages/stellar.js"></script>
     <script src="js/pages/status-incidents.js"></script>
     <script src="js/pages/fuel-prices.js"></script>
+    <script src="js/pages/service-health.js"></script>
     <script src="js/pages/newsroom.js"></script>
     <script src="js/pages/b2b-testimonials.js"></script>
     <script src="js/pages/driving-licences.js"></script>

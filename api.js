@@ -716,6 +716,11 @@ const api = {
   // Status page (ardena.co.ke/status): the incidents people read there. The
   // component list comes from the public status feed.
   getStatusFeed: () => apiRequest("/status"),
+  // Service health: live state of every outside integration (card payments,
+  // M-Pesa, Dojah, Peleza, SMS, email, ...). See BACKEND_SERVICE_HEALTH.md.
+  getServiceHealth: (opts = {}) => apiRequest("/admin/service-health", opts),
+  checkServiceHealth: (key) =>
+    apiRequest(`/admin/service-health/${encodeURIComponent(key)}/check`, { method: "POST" }),
   getStatusIncidents: (limit = 50) =>
     apiRequest(`/admin/status/incidents?limit=${limit}`),
   createStatusIncident: (data) =>

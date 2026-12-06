@@ -300,6 +300,7 @@ function loadPage(page) {
     stellar: "Stellar",
     "status-incidents": "Status Page",
     "fuel-prices": "Fuel Prices",
+    "service-health": "Service health",
     newsroom: "Newsroom",
     "chauffeur-applications": "Chauffeur Applications",
     "chauffeur-drivers": "Chauffeur Drivers",
@@ -414,6 +415,9 @@ function loadPage(page) {
       break;
     case "fuel-prices":
       initFuelPricesPage();
+      break;
+    case "service-health":
+      initServiceHealthPage();
       break;
     case "newsroom":
       initNewsroomPage();

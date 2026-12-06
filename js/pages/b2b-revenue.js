@@ -55,17 +55,17 @@ async function loadB2BRevenue() {
     statsGrid.innerHTML = `
             <div class="stat-card stat-card--revenue">
                 <div class="stat-label">Subscription Revenue</div>
-                <div class="stat-value">${revFmt(t.all_time)}</div>
+                <div class="stat-value money-in">${revFmt(t.all_time)}</div>
                 <div class="stat-subvalue">${(t.payments || 0).toLocaleString()} plan payment${t.payments === 1 ? "" : "s"}, all time</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">This Month</div>
-                <div class="stat-value">${revFmt(t.this_month)}</div>
+                <div class="stat-value money-in">${revFmt(t.this_month)}</div>
                 <div class="stat-subvalue">Last month ${revFmt(t.last_month)}</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Monthly Run Rate</div>
-                <div class="stat-value">${revFmt(data.mrr)}</div>
+                <div class="stat-value money-in">${revFmt(data.mrr)}</div>
                 <div class="stat-subvalue">Paid Fleet workspaces at list price</div>
             </div>
             <div class="stat-card">

@@ -59,17 +59,17 @@ async function loadRevenue() {
     statsGrid.innerHTML = `
             <div class="stat-card stat-card--muted">
                 <div class="stat-label">Processed Cash</div>
-                <div class="stat-value">${revFmt(data.money_in)}</div>
+                <div class="stat-value money-in">${revFmt(data.money_in)}</div>
                 <div class="stat-subvalue">Total handled — not revenue</div>
             </div>
             <div class="stat-card stat-card--revenue">
                 <div class="stat-label">Revenue</div>
-                <div class="stat-value">${revFmt(totalRevenue)}</div>
+                <div class="stat-value money-in">${revFmt(totalRevenue)}</div>
                 <div class="stat-subvalue">Cars ${revFmt(data.commission)} · Chauffeurs ${revFmt(hires.commission)}</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Host Payout</div>
-                <div class="stat-value">${revFmt(data.host_payout)}</div>
+                <div class="stat-value money-out">${revFmt(data.host_payout)}</div>
                 <div class="stat-subvalue">Paid out to hosts</div>
             </div>
             <div class="stat-card">
@@ -159,8 +159,8 @@ function createCashFlowChart(data) {
   if (!canvas) return;
   const monthly = data.monthly_breakdown || [];
   const series = [
-    { label: "Host payout", data: monthly.map((m) => m.host_payout || 0), color: vizCat(6) },
-    { label: "Our commission", data: monthly.map((m) => m.commission || 0), color: vizCat(0) },
+    { label: "Host payout", data: monthly.map((m) => m.host_payout || 0), color: vizMoneyColor("out") },
+    { label: "Our commission", data: monthly.map((m) => m.commission || 0), color: vizMoneyColor("in") },
   ];
   vizLine(canvas, {
     labels: monthly.map((m) => m.label),
@@ -194,8 +194,8 @@ function createRevenueSplitChart(data) {
   const hostPayout = data.host_payout || 0;
   const total = commission + hostPayout;
   const items = [
-    { label: "Our commission", value: commission, color: vizCat(0) },
-    { label: "Host payout", value: hostPayout, color: vizCat(6) },
+    { label: "Our commission", value: commission, color: vizMoneyColor("in") },
+    { label: "Host payout", value: hostPayout, color: vizMoneyColor("out") },
   ];
   vizDonut(canvas, {
     labels: items.map((i) => i.label),
@@ -289,7 +289,7 @@ async function loadRevenueRecent() {
               <td>${fmtDateTime(r.at)}</td>
               <td><span class="revenue-source"><i style="background:${vizCat(r.tone)}"></i>${r.source}</span></td>
               <td>${escapeHtml(r.detail)}</td>
-              <td><strong>${revFmt(r.amount)}</strong></td>
+              <td><strong class="money-in">${revFmt(r.amount)}</strong></td>
               <td><span class="status-badge ${escapeHtmlAttr(String(r.status || "").toLowerCase())}">${escapeHtml(vizLabel(r.status || ""))}</span></td>
             </tr>`,
             )

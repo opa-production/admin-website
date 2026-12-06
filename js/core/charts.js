@@ -531,3 +531,11 @@ function vizMonthlySeries(rows, dateOf, months = 6, valueOf) {
     values,
   };
 }
+
+// Money direction: green for money coming in, orange for money going out
+// (matches the .money-in / .money-out text tokens in refresh.css).
+function vizMoneyColor(flow) {
+  if (flow === "in") return vizDark() ? "#199e70" : "#0f9d58";
+  if (flow === "out") return vizDark() ? "#e8823f" : "#e8661c";
+  return vizCat(2);
+}
