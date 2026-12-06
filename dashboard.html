@@ -158,12 +158,13 @@
                         </div>
                     </div>
                     <div class="dash-grid dash-grid--three">
-                        <div class="graph-container viz-panel">
+                        <div class="graph-container viz-panel" id="overviewB2BCard">
                             <div class="graph-header">
-                                <h3>KYC completion</h3>
-                                <span class="graph-subtitle">Share of each audience that passed KYC</span>
+                                <h3>B2B subscriptions</h3>
+                                <span class="graph-subtitle" id="overviewB2BSubtitle">Plan payments collected each month</span>
                             </div>
-                            <div class="viz-rings viz-rings--fill" id="overviewKycRings"></div>
+                            <div class="viz-legend" id="overviewB2BLegend"></div>
+                            <div class="viz-canvas"><canvas id="overviewB2BChart"></canvas></div>
                         </div>
                         <div class="graph-container viz-panel">
                             <div class="graph-header">
@@ -175,12 +176,13 @@
                                 <div class="viz-legend viz-legend--stack" id="overviewUsersLegend"></div>
                             </div>
                         </div>
-                        <div class="graph-container viz-panel">
+                        <div class="graph-container viz-panel" id="overviewChauffeurCard">
                             <div class="graph-header">
-                                <h3>Paid bookings</h3>
-                                <span class="graph-subtitle" id="overviewPaidSubtitle">Paid car bookings per month</span>
+                                <h3>Chauffeur hires</h3>
+                                <span class="graph-subtitle" id="overviewChauffeurSubtitle">Completed trips each month</span>
                             </div>
-                            <div class="viz-canvas"><canvas id="overviewPaidChart"></canvas></div>
+                            <div class="viz-legend" id="overviewChauffeurLegend"></div>
+                            <div class="viz-canvas"><canvas id="overviewChauffeurChart"></canvas></div>
                         </div>
                     </div>
                 </div>

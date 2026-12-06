@@ -8,9 +8,9 @@
 //   • KYC verified users   — two lines, verified hosts vs verified clients
 //   • Revenue              — stacked bars per month, cars vs chauffeur hires
 //   • Needs attention      — every queue waiting on an admin (sidebar badge counts)
-//   • KYC completion       — rings, % of hosts / clients verified
+//   • B2B subscriptions    — bars, plan payments collected per month
 //   • Community            — donut, hosts and clients by account state
-//   • Paid bookings        — bars per month
+//   • Chauffeur hires      — bars, completed trips per month
 // Revenue-backed cards hide themselves for roles that can't read revenue.
 
 const DASH_TREND_DAYS = 30;
@@ -64,7 +64,7 @@ async function loadDashboard() {
   showDashboardSkeleton();
 
   try {
-    const [stats, kyc, bookingTrends, kycStats, revenue] = await Promise.all([
+    const [stats, kyc, bookingTrends, b2b, revenue] = await Promise.all([
       api.getDashboardStats(),
       api.getKycTrends().catch((err) => {
         console.error("Failed to load KYC trends:", err);
@@ -74,7 +74,7 @@ async function loadDashboard() {
         console.error("Failed to load booking trends:", err);
         return null;
       }),
-      api.getKycStats().catch(() => null),
+      api.getB2BRevenue({ months: 6, payments_limit: 1 }).catch(() => null),
       // Not every role may read revenue; those cards just hide.
       api.getRevenueStats().catch(() => null),
     ]);
@@ -118,7 +118,8 @@ async function loadDashboard() {
       createBookingsVolumeChart(normalizeBookingsTrend(bookingTrends));
     }
     createOverviewRevenue(revenue);
-    createOverviewKycRings(kycStats, stats);
+    createOverviewB2B(b2b);
+    createOverviewChauffeurs(revenue);
     createOverviewUsers(stats);
     renderOverviewQueue();
   } catch (error) {
@@ -283,15 +284,12 @@ function createBookingsVolumeChart(data) {
 
 function createOverviewRevenue(data) {
   const card = document.getElementById("overviewRevenueCard");
-  const paidCard = document.getElementById("overviewPaidChart")?.closest(".graph-container");
   if (!data) {
     // No access (or no backend support): don't leave empty cards behind.
     if (card) card.style.display = "none";
-    if (paidCard) paidCard.style.display = "none";
     return;
   }
   if (card) card.style.display = "";
-  if (paidCard) paidCard.style.display = "";
   const monthly = data.monthly_breakdown || [];
   const labels = monthly.map((m) => m.label);
   const series = [
@@ -313,31 +311,71 @@ function createOverviewRevenue(data) {
   const legend = document.getElementById("overviewRevenueLegend");
   if (legend) legend.innerHTML = vizLegendHtml(series.map((x) => ({ label: x.label, color: x.color })));
 
-  vizBar(document.getElementById("overviewPaidChart"), {
-    labels,
-    series: [{ label: "Paid bookings", data: monthly.map((m) => m.booking_count || 0), color: vizCat(2) }],
-    maxBar: 26,
-  });
-  const paidSub = document.getElementById("overviewPaidSubtitle");
-  if (paidSub) paidSub.textContent = `${(data.paid_bookings_count || 0).toLocaleString()} paid car bookings all time`;
 }
 
-function createOverviewKycRings(kyc, stats) {
-  const el = document.getElementById("overviewKycRings");
-  if (!el) return;
-  const k = kyc || {};
-  const pct = (x) => (x && x.verified_percentage != null ? Number(x.verified_percentage) : null);
-  const rings = [
-    { label: "Hosts", pct: pct(k.hosts), sub: k.hosts ? `${(k.hosts.verified || 0).toLocaleString()} of ${(k.hosts.total || stats.total_hosts || 0).toLocaleString()}` : "", color: vizCat(0) },
-    { label: "Clients", pct: pct(k.clients), sub: k.clients ? `${(k.clients.verified || 0).toLocaleString()} of ${(k.clients.total || stats.total_clients || 0).toLocaleString()}` : "", color: vizCat(2) },
-  ];
-  el.innerHTML = rings
-    .map((r) =>
-      r.pct == null
-        ? `<figure><div class="viz-ring-empty">—</div><figcaption>${r.label}</figcaption></figure>`
-        : `<figure>${vizRingHtml(r.pct, r.color, { size: 104, stroke: 10, label: r.label })}<figcaption>${r.label}<small>${r.sub}</small></figcaption></figure>`,
-    )
-    .join("");
+// B2B subscriptions: plan payments collected per month (GET /admin/b2b/revenue).
+function createOverviewB2B(data) {
+  const card = document.getElementById("overviewB2BCard");
+  if (!data) {
+    if (card) card.style.display = "none";
+    return;
+  }
+  if (card) card.style.display = "";
+  const monthly = data.monthly || [];
+  const t = data.totals || {};
+  const subs = data.subscribers || {};
+  vizBar(document.getElementById("overviewB2BChart"), {
+    labels: monthly.map((m) => m.label),
+    series: [{ label: "Collected", data: monthly.map((m) => m.amount || 0), color: vizCat(6) }],
+    maxBar: 26,
+    yFormat: (v) => vizShort(v),
+    valueFormat: vizKes,
+  });
+  const sub = document.getElementById("overviewB2BSubtitle");
+  if (sub) sub.innerHTML = `<span class="viz-hero">${vizKesShort(t.all_time)}</span> collected all time`;
+  const legend = document.getElementById("overviewB2BLegend");
+  if (legend) {
+    legend.innerHTML = `<span class="viz-legend-item">Paying<b>${(subs.fleet_paid || 0).toLocaleString()} of ${(subs.active_workspaces || 0).toLocaleString()}</b></span>
+      <span class="viz-legend-item">Run rate<b>${vizKesShort(data.mrr)}/mo</b></span>`;
+  }
+}
+
+// Chauffeur hires: completed trips per month, with our commission in the
+// subtitle and tooltip (trips and KES are different units, so one series).
+function createOverviewChauffeurs(data) {
+  const card = document.getElementById("overviewChauffeurCard");
+  if (!data) {
+    if (card) card.style.display = "none";
+    return;
+  }
+  if (card) card.style.display = "";
+  const monthly = data.monthly_breakdown || [];
+  const hires = data.chauffeurs || { commission: 0, trips: 0 };
+  const chart = vizBar(document.getElementById("overviewChauffeurChart"), {
+    labels: monthly.map((m) => m.label),
+    series: [{ label: "Completed trips", data: monthly.map((m) => m.chauffeur_trips || 0), color: vizCat(1) }],
+    maxBar: 26,
+  });
+  if (chart) {
+    chart.options.plugins.tooltip.callbacks.footer = (items) => {
+      const m = monthly[items[0]?.dataIndex] || {};
+      return `Commission ${vizKes(m.chauffeur_commission)} · trip value ${vizKes(m.chauffeur_gross)}`;
+    };
+  }
+  const sub = document.getElementById("overviewChauffeurSubtitle");
+  if (sub) {
+    sub.innerHTML = `<span class="viz-hero">${(hires.trips || 0).toLocaleString()}</span> trips · ${vizKesShort(hires.commission)} commission`;
+  }
+  const legend = document.getElementById("overviewChauffeurLegend");
+  if (legend) {
+    const fill = () => {
+      const n = (k) => Number(navBadgeCounts[k] || 0);
+      legend.innerHTML = `<span class="viz-legend-item">Applications waiting<b>${n("chauffeur-applications")}</b></span>
+        <span class="viz-legend-item">Payouts processing<b>${n("chauffeur-withdrawals")}</b></span>`;
+    };
+    fill();
+    navBadgesReady.then(fill, fill);
+  }
 }
 
 function createOverviewUsers(stats) {
