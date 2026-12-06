@@ -111,19 +111,19 @@ async function loadMyProfile() {
                 </div>
                 <div class="host-detail-section">
                     <h3>Profile Information</h3>
-                    <form id="myProfileForm" onsubmit="saveMyProfile(event)">
+                    <form id="myProfileForm" class="profile-form is-locked" onsubmit="saveMyProfile(event)">
                         <div class="form-grid">
                             <div class="form-group">
                                 <label for="myProfileFullName">Full Name *</label>
-                                <input type="text" id="myProfileFullName" value="${escapeHtmlAttr(admin.full_name || "")}" required maxlength="255">
+                                <input type="text" id="myProfileFullName" value="${escapeHtmlAttr(admin.full_name || "")}" required maxlength="255" readonly>
                             </div>
                             <div class="form-group">
                                 <label for="myProfileEmail">Email *</label>
-                                <input type="email" id="myProfileEmail" value="${escapeHtmlAttr(admin.email || "")}" required>
+                                <input type="email" id="myProfileEmail" value="${escapeHtmlAttr(admin.email || "")}" required readonly>
                             </div>
                             <div class="form-group">
                                 <label for="myProfileMobile">Mobile Number</label>
-                                <input type="tel" id="myProfileMobile" value="${escapeHtmlAttr(storedPhone)}" placeholder="+254 7XX XXX XXX" maxlength="20" autocomplete="tel">
+                                <input type="tel" id="myProfileMobile" value="${escapeHtmlAttr(storedPhone)}" placeholder="+254 7XX XXX XXX" maxlength="20" autocomplete="tel" readonly>
                                 <div class="field-hint">Sign-in codes are sent to this number and to your email. International format, e.g. +254712345678.</div>
                                 <div id="myProfilePhoneState" class="field-hint">${phoneStateMarkup(storedPhone, phoneVerified)}</div>
                                 <div id="myProfilePhoneConfirm" style="display:${storedPhone && !phoneVerified ? "block" : "none"}; margin-top:10px;">
@@ -151,8 +151,10 @@ async function loadMyProfile() {
                         </div>
                         <div id="myProfileError" style="color: #d32f2f; margin-bottom: 15px;"></div>
                         <div class="action-buttons">
-                            <button type="submit" class="btn btn-primary">Update Profile</button>
-                            <button type="button" class="btn btn-secondary" onclick="showChangeOwnPasswordModal()">Change Password</button>
+                            <button type="button" class="btn btn-primary profile-view-only" onclick="setMyProfileEditing(true)">Edit</button>
+                            <button type="button" class="btn btn-secondary profile-view-only" onclick="showChangeOwnPasswordModal()">Change Password</button>
+                            <button type="submit" class="btn btn-primary profile-edit-only">Save changes</button>
+                            <button type="button" class="btn btn-secondary profile-edit-only" onclick="setMyProfileEditing(false)">Cancel</button>
                         </div>
                     </form>
                 </div>
@@ -213,9 +215,34 @@ function removeAdminAvatarPhoto() {
   refreshHeaderAvatar();
 }
 
+// The details are read-only until the admin presses Edit. Cancel puts the
+// saved values back.
+const MY_PROFILE_FIELDS = ["myProfileFullName", "myProfileEmail", "myProfileMobile"];
+
+function setMyProfileEditing(on) {
+  const form = document.getElementById("myProfileForm");
+  if (!form) return;
+  form.classList.toggle("is-locked", !on);
+  MY_PROFILE_FIELDS.forEach((id) => {
+    const input = document.getElementById(id);
+    if (!input) return;
+    if (on) {
+      input.dataset.saved = input.value;
+      input.readOnly = false;
+    } else {
+      if (input.dataset.saved !== undefined) input.value = input.dataset.saved;
+      input.readOnly = true;
+    }
+  });
+  const err = document.getElementById("myProfileError");
+  if (err) err.textContent = "";
+  if (on) document.getElementById("myProfileFullName")?.focus();
+}
+
 // Save my profile
 async function saveMyProfile(event) {
   event.preventDefault();
+  if (event.target.classList.contains("is-locked")) return;
 
   const errorDiv = document.getElementById("myProfileError");
   const saveBtn = event.target.querySelector('button[type="submit"]');
@@ -265,7 +292,7 @@ async function saveMyProfile(event) {
     errorDiv.textContent = error.message || "Error updating profile";
   } finally {
     saveBtn.disabled = false;
-    saveBtn.textContent = "Update Profile";
+    saveBtn.textContent = "Save changes";
   }
 }
 

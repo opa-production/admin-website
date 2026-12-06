@@ -543,16 +543,25 @@ function setupProfileDropdown() {
   const profileMenu = document.getElementById("profileMenu");
   const logoutLink = document.getElementById("logoutLink");
 
+  // The account block sits at the bottom of the sidebar and expands upward.
+  const account = document.getElementById("sidebarAccount");
+  const setOpen = (open) => {
+    account.classList.toggle("open", open);
+    profileButton.setAttribute("aria-expanded", String(open));
+  };
   profileButton.addEventListener("click", (e) => {
     e.stopPropagation();
-    profileMenu.classList.toggle("show");
+    // In the collapsed rail there's no room to expand: go straight to Profile.
+    if (document.querySelector(".dashboard-layout.sidebar-collapsed") && window.innerWidth > 768) {
+      loadPage("my-profile");
+      return;
+    }
+    setOpen(!account.classList.contains("open"));
   });
 
-  // Close dropdown when clicking outside
+  // Close when clicking outside
   document.addEventListener("click", (e) => {
-    if (!profileButton.contains(e.target) && !profileMenu.contains(e.target)) {
-      profileMenu.classList.remove("show");
-    }
+    if (!account.contains(e.target)) setOpen(false);
   });
 
   logoutLink.addEventListener("click", async (e) => {
@@ -573,19 +582,11 @@ function setupProfileDropdown() {
   if (profileLink) {
     profileLink.addEventListener("click", (e) => {
       e.preventDefault();
-      profileMenu.classList.remove("show");
+      account.classList.remove("open");
+      profileButton.setAttribute("aria-expanded", "false");
       // Route through loadPage so the URL hash records the profile page and a
       // refresh stays on it.
       loadPage("my-profile");
-    });
-  }
-
-  // Change password link
-  const changePasswordLink = document.getElementById("changePasswordLink");
-  if (changePasswordLink) {
-    changePasswordLink.addEventListener("click", (e) => {
-      e.preventDefault();
-      showChangeOwnPasswordModal();
     });
   }
 }
