@@ -86,6 +86,7 @@ async function loadRevenue() {
     createCashFlowChart(data);
     createBookingVolumeChart(data);
     createRevenueSplitChart(data);
+    loadRevenueRecent();
   } catch (error) {
     console.error("Error loading revenue:", error);
     hideRevenueSkeleton();
@@ -210,4 +211,90 @@ function createRevenueSplitChart(data) {
       items.map((i) => ({ label: i.label, color: i.color, value: `${total ? Math.round((i.value / total) * 100) : 0}%` })),
     );
   }
+}
+
+// ------------------------------------------------- Recent transactions ----
+// The five latest pieces of money in, merged from the three places revenue
+// comes from: paid car bookings, paid chauffeur hires and B2B plan payments.
+// Each source is optional — a role that can't read one simply skips it.
+const REVENUE_RECENT_COLUMNS = ["Date", "Source", "Details", "Amount", "Status"];
+const REVENUE_PAID_BOOKING = ["confirmed", "active", "completed"];
+
+async function loadRevenueRecent() {
+  const el = document.getElementById("revenueRecentContent");
+  if (!el) return;
+  el.innerHTML = skTable(REVENUE_RECENT_COLUMNS, 5);
+
+  const [bookings, hires, b2b] = await Promise.all([
+    api.getBookings({ page: 1, limit: 20 }).catch(() => null),
+    api.getChauffeurBookings({ skip: 0, limit: 20 }).catch(() => null),
+    api.getB2BRevenue({ months: 1, payments_limit: 5 }).catch(() => null),
+  ]);
+
+  const rows = [];
+  ((bookings && bookings.bookings) || [])
+    .filter((b) => REVENUE_PAID_BOOKING.includes(String(b.status || "").toLowerCase()))
+    .forEach((b) =>
+      rows.push({
+        at: b.created_at || b.start_date,
+        source: "Car booking",
+        tone: 0,
+        detail: [b.car_name || b.car_model, b.client_name].filter(Boolean).join(" · ") || `Booking #${b.id}`,
+        amount: b.total_price,
+        status: b.status,
+      }),
+    );
+  (Array.isArray(hires) ? hires : (hires && hires.items) || [])
+    .filter((h) => String(h.payment_status || "").toLowerCase() === "paid")
+    .forEach((h) =>
+      rows.push({
+        at: h.created_at || h.start,
+        source: "Chauffeur hire",
+        tone: 1,
+        detail: [h.chauffeur && (h.chauffeur.name || h.chauffeur.full_name || h.chauffeur), h.client_name]
+          .filter((x) => typeof x === "string" && x)
+          .join(" · ") || `Hire #${h.id}`,
+        amount: h.amount_paid || h.total,
+        status: h.status,
+      }),
+    );
+  ((b2b && b2b.recent_payments) || []).forEach((p) =>
+    rows.push({
+      at: p.paid_at,
+      source: "B2B plan",
+      tone: 6,
+      detail: [p.business_name, p.title].filter(Boolean).join(" · "),
+      amount: p.amount,
+      status: "paid",
+    }),
+  );
+
+  const recent = rows
+    .filter((r) => r.at)
+    .sort((a, b) => new Date(b.at) - new Date(a.at))
+    .slice(0, 5);
+
+  if (!recent.length) {
+    el.innerHTML = '<div class="empty-state">No transactions yet.</div>';
+    return;
+  }
+  el.innerHTML = `
+    <div class="table-container">
+      <table>
+        <thead><tr>${REVENUE_RECENT_COLUMNS.map((c) => `<th>${c}</th>`).join("")}</tr></thead>
+        <tbody>
+          ${recent
+            .map(
+              (r) => `<tr>
+              <td>${fmtDateTime(r.at)}</td>
+              <td><span class="revenue-source"><i style="background:${vizCat(r.tone)}"></i>${r.source}</span></td>
+              <td>${escapeHtml(r.detail)}</td>
+              <td><strong>${revFmt(r.amount)}</strong></td>
+              <td><span class="status-badge ${escapeHtmlAttr(String(r.status || "").toLowerCase())}">${escapeHtml(vizLabel(r.status || ""))}</span></td>
+            </tr>`,
+            )
+            .join("")}
+        </tbody>
+      </table>
+    </div>`;
 }

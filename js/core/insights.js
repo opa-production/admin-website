@@ -73,7 +73,6 @@ const PAGE_INSIGHTS = {
   "chauffeur-hires": { layout: "top", fetch: (p) => api.getChauffeurBookings(p), noun: "hires", statusTitle: "Hire status", amount: ["total", "amount_paid"], amountTitle: "Hire value" },
   "chauffeur-withdrawals": { layout: "top", fetch: (p) => api.getChauffeurPayouts(p), noun: "payouts", statusTitle: "Payout status", amountTitle: "Payout amount" },
   "chauffeur-refunds": { layout: "top", fetch: (p) => api.getChauffeurRefunds(p), noun: "refunds", statusTitle: "Refund status", amountTitle: "Refunded" },
-  admins: { layout: "rail", fetch: (p) => api.getAdmins(p), noun: "admins", status: ["role"], statusTitle: "Team by role", extraStatus: { field: "is_active", title: "Account state", labels: { true: "Active", false: "Inactive" } } },
 };
 
 // ---------------------------------------------------------------------------

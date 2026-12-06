@@ -402,26 +402,17 @@ function removeStoredAdminAvatar(admin) {
 }
 
 // Render an avatar element as either the stored photo or text initials.
-function renderAdminAvatar(el, nameSource, admin) {
+// Every admin shares the same avatar image (js/assets/admin.png); there is no
+// per-admin photo upload.
+const ADMIN_AVATAR_URL = "js/assets/admin.png";
+
+function renderAdminAvatar(el) {
   if (!el) return;
-  const url = getStoredAdminAvatar(admin);
-  if (url) {
-    el.style.backgroundImage = `url("${url}")`;
-    el.style.backgroundSize = "cover";
-    el.style.backgroundPosition = "center";
-    el.textContent = "";
-    el.classList.add("has-photo");
-  } else {
-    el.style.backgroundImage = "";
-    el.classList.remove("has-photo");
-    const initials = (nameSource || "A")
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .substring(0, 2);
-    el.textContent = initials;
-  }
+  el.style.backgroundImage = `url("${ADMIN_AVATAR_URL}")`;
+  el.style.backgroundSize = "cover";
+  el.style.backgroundPosition = "center";
+  el.textContent = "";
+  el.classList.add("has-photo");
 }
 
 // Re-render the header avatar from the cached admin info (call after a change).

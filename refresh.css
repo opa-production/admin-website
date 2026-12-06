@@ -1403,18 +1403,6 @@ table tr:hover {
     gap: 12px;
 }
 
-/* ==================== Light-mode sidebar ====================
-   A deeper grey than the top bar so the panel reads as its own surface. */
-:root:not([data-theme="dark"]) {
-    --sidebar-bg: #e9ecf1;
-    --sidebar-bg-2: rgba(17, 24, 39, 0.05);
-    --nav-active-bg: rgba(17, 24, 39, 0.08);
-}
-
-:root:not([data-theme="dark"]) .sidebar {
-    border-right-color: #dde1e8;
-}
-
 /* ==================== Page loader ====================
    Two orbits on tilted planes; the second is Ardena blue. Injected into every
    `.loading` block by js/core/ui.js. */
@@ -1750,46 +1738,39 @@ table tr:hover {
     }
 }
 
-/* ==================== Company Brain link (top bar) ==================== */
+/* ==================== Company Brain link (top bar) ====================
+   YC orange, near-square corners. */
 .brain-link {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    height: 38px;
+    gap: 7px;
+    height: 36px;
     padding: 0 14px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    color: var(--ink);
+    border: none;
+    border-radius: 3px;
+    background: #f26522;
+    color: #ffffff;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
 }
 
 .brain-link:hover {
-    border-color: var(--border-strong, var(--border));
-    background: var(--surface-2, var(--surface));
-}
-
-.brain-link > svg:first-child {
-    color: var(--accent);
+    background: #e05612;
+    color: #ffffff;
 }
 
 .brain-link-out {
-    color: var(--muted);
+    color: rgba(255, 255, 255, 0.85);
 }
 
-@media (max-width: 560px) {
-    .brain-link span,
+@media (max-width: 400px) {
+    .brain-link {
+        padding: 0 10px;
+    }
     .brain-link-out {
         display: none;
-    }
-
-    .brain-link {
-        width: 38px;
-        padding: 0;
-        justify-content: center;
     }
 }
 
@@ -1819,4 +1800,123 @@ table tr:hover {
 
 .profile-form.is-locked input[readonly]::placeholder {
     color: transparent;
+}
+
+/* ==================== Dark panel in light mode ====================
+   The sidebar wears the dark theme's tokens in both modes, so every nav
+   rule (ink, muted, hover, active, badges, account) follows automatically. */
+:root:not([data-theme="dark"]) .sidebar {
+    --ink: #edece8;
+    --ink-2: #c9c8c2;
+    --muted: #a5a49e;
+    --muted-2: #78776f;
+    --sidebar-bg: #141413;
+    --sidebar-bg-2: rgba(255, 255, 255, 0.05);
+    --sidebar-border: #262625;
+    --sidebar-ink: #a5a49e;
+    --nav-active-bg: rgba(255, 255, 255, 0.08);
+    --border: #2c2c2a;
+    --border-strong: #3d3d3a;
+    --danger-bg: #2c1618;
+    --danger-ink: #f87171;
+    border-right-color: #141413;
+}
+
+/* ==================== Revenue: recent transactions ==================== */
+.revenue-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 16px;
+}
+
+.revenue-section-head h2 {
+    margin: 0;
+}
+
+.revenue-section-head span {
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.revenue-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.revenue-source i {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+/* ==================== Icon row actions ==================== */
+.icon-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink-2, var(--ink));
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.icon-action:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+}
+
+.icon-action.is-off {
+    color: var(--muted-2, var(--muted));
+}
+
+.icon-action--danger {
+    color: #b42318;
+}
+
+.icon-action--danger:hover {
+    background: #fdecea;
+    border-color: #f5c2bd;
+    color: #912018;
+}
+
+[data-theme="dark"] .icon-action--danger {
+    color: #e66767;
+}
+
+[data-theme="dark"] .icon-action--danger:hover {
+    background: #2c1618;
+    border-color: #5a2a2a;
+    color: #f08a8a;
+}
+
+/* ==================== Fixed profile photo ==================== */
+.profile-photo-fixed {
+    display: block;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.icon-action {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+}
+
+.icon-action svg {
+    width: 15px;
+    height: 15px;
 }

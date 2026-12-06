@@ -1,3 +1,9 @@
+// Row action icons: the eye shows the car's current visibility (click to flip
+// it), the bin deletes.
+const CAR_ICON_EYE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+const CAR_ICON_EYE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.5 6.5C3.8 8.3 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.5-1.5"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path><path d="M2 2l20 20"></path></svg>';
+const CAR_ICON_BIN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path></svg>';
+
 // js/pages/cars.js — extracted from dashboard.js during the per-page refactor.
 // Classic script (not a module): top-level functions and vars are global by design.
 
@@ -324,10 +330,10 @@ async function loadCars() {
                                         }
                                         ${
                                           car.is_hidden
-                                            ? `<button class="btn btn-primary btn-small" onclick="showCar(${car.id})">Show</button>`
-                                            : `<button class="btn btn-secondary btn-small" onclick="hideCar(${car.id})">Hide</button>`
+                                            ? `<button type="button" class="icon-action is-off" onclick="showCar(${car.id})" title="Hidden — click to show" aria-label="Show car">${CAR_ICON_EYE_OFF}</button>`
+                                            : `<button type="button" class="icon-action" onclick="hideCar(${car.id})" title="Visible — click to hide" aria-label="Hide car">${CAR_ICON_EYE}</button>`
                                         }
-                                        <button class="btn btn-danger btn-small" onclick="deleteCarConfirm(${car.id}, '${car.name || car.model || "Car"}')">Delete</button>
+                                        <button type="button" class="icon-action icon-action--danger" onclick="deleteCarConfirm(${car.id}, '${car.name || car.model || "Car"}')" title="Delete car" aria-label="Delete car">${CAR_ICON_BIN}</button>
                                     </td>
                                 </tr>
                             `,

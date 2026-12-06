@@ -24,7 +24,7 @@ function phoneStateMarkup(phone, verified) {
     return "No number on file — sign-in codes go to your email only.";
   }
   if (verified) {
-    return '<span style="color:#2e7d32;">&#10003; Confirmed — sign-in codes are sent by SMS and email.</span>';
+    return "";
   }
   return '<span style="color:#b26a00;">Not confirmed yet — sign-in codes go to your email only until you enter the code sent to this number.</span>';
 }
@@ -96,18 +96,7 @@ async function loadMyProfile() {
             <div class="profile-layout">
                 <div class="host-detail-section">
                     <h3>Profile Photo</h3>
-                    <div class="avatar-uploader">
-                        <div class="profile-avatar profile-avatar-lg" id="myProfileAvatar"></div>
-                        <div class="avatar-uploader-actions">
-                            <input type="file" id="myProfileAvatarInput" accept="image/*" style="display:none;" onchange="onAdminAvatarSelected(event)">
-                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <button type="button" class="btn btn-primary" onclick="triggerAdminAvatarUpload()">Upload photo</button>
-                                <button type="button" class="btn btn-secondary" id="myProfileAvatarRemove" onclick="removeAdminAvatarPhoto()">Remove</button>
-                            </div>
-                            <div class="avatar-uploader-hint">Saved on this device only. Square images look best (max ~5&nbsp;MB).</div>
-                            <div id="myProfileAvatarError" style="color:#d32f2f; margin-top:8px;"></div>
-                        </div>
-                    </div>
+                    <img class="profile-photo-fixed" src="js/assets/admin.png" alt="Admin">
                 </div>
                 <div class="host-detail-section">
                     <h3>Profile Information</h3>
@@ -125,7 +114,7 @@ async function loadMyProfile() {
                                 <label for="myProfileMobile">Mobile Number</label>
                                 <input type="tel" id="myProfileMobile" value="${escapeHtmlAttr(storedPhone)}" placeholder="+254 7XX XXX XXX" maxlength="20" autocomplete="tel" readonly>
                                 <div class="field-hint">Sign-in codes are sent to this number and to your email. International format, e.g. +254712345678.</div>
-                                <div id="myProfilePhoneState" class="field-hint">${phoneStateMarkup(storedPhone, phoneVerified)}</div>
+                                ${phoneStateMarkup(storedPhone, phoneVerified) ? `<div id="myProfilePhoneState" class="field-hint">${phoneStateMarkup(storedPhone, phoneVerified)}</div>` : ""}
                                 <div id="myProfilePhoneConfirm" style="display:${storedPhone && !phoneVerified ? "block" : "none"}; margin-top:10px;">
                                     <label for="myProfilePhoneCode">Enter the 6-digit code we sent to that number</label>
                                     <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
@@ -161,58 +150,10 @@ async function loadMyProfile() {
             </div>
         `;
 
-    refreshMyProfileAvatar(admin);
   } catch (error) {
     console.error("Error loading profile:", error);
     myProfileContent.innerHTML = `<div class="empty-state">Error loading profile: ${error.message}</div>`;
   }
-}
-
-// Render the My Profile avatar preview and toggle the Remove button.
-function refreshMyProfileAvatar(admin) {
-  const el = document.getElementById("myProfileAvatar");
-  if (!el) return;
-  const a = admin || currentAdminInfo();
-  renderAdminAvatar(el, a ? a.full_name || a.email : "A", a);
-  const removeBtn = document.getElementById("myProfileAvatarRemove");
-  if (removeBtn)
-    removeBtn.style.display = getStoredAdminAvatar(a) ? "inline-block" : "none";
-}
-
-function triggerAdminAvatarUpload() {
-  const input = document.getElementById("myProfileAvatarInput");
-  if (input) input.click();
-}
-
-function onAdminAvatarSelected(event) {
-  const errEl = document.getElementById("myProfileAvatarError");
-  if (errEl) errEl.textContent = "";
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-  processAdminAvatarFile(file, 256, (dataUrl, errMsg) => {
-    // Allow re-selecting the same file later.
-    event.target.value = "";
-    if (!dataUrl) {
-      if (errEl) errEl.textContent = errMsg || "Could not use that image.";
-      return;
-    }
-    const admin = currentAdminInfo();
-    if (!setStoredAdminAvatar(dataUrl, admin)) {
-      if (errEl)
-        errEl.textContent =
-          "Couldn't save — this browser's storage is full. Try a smaller image.";
-      return;
-    }
-    refreshMyProfileAvatar(admin);
-    refreshHeaderAvatar();
-  });
-}
-
-function removeAdminAvatarPhoto() {
-  const admin = currentAdminInfo();
-  removeStoredAdminAvatar(admin);
-  refreshMyProfileAvatar(admin);
-  refreshHeaderAvatar();
 }
 
 // The details are read-only until the admin presses Edit. Cancel puts the
