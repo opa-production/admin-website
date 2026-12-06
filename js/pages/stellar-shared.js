@@ -32,6 +32,7 @@ function revealPilotNav(page) {
   if (item && item.dataset.pilotShown !== "1") {
     item.dataset.pilotShown = "1";
     item.style.display = "";
+    if (typeof refreshNavGroupVisibility === "function") refreshNavGroupVisibility();
   }
 }
 

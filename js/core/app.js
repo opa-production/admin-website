@@ -32,7 +32,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   // Setup profile dropdown
   setupProfileDropdown();
 
-  // Light/dark switch in the profile menu.
+  // Light/dark toggle in the top bar.
   initThemeToggle();
 
   // Surface attention-needed counts (support, cars) on the sidebar and keep
@@ -156,6 +156,7 @@ function setActiveNavItem(page) {
   document.querySelectorAll(".nav-item").forEach((nav) => {
     nav.classList.toggle("active", nav.getAttribute("data-page") === page);
   });
+  revealNavItem(page);
 }
 
 // Setup navigation
@@ -176,7 +177,7 @@ function configureNavigationForRole(role) {
   // Super and general admins manage admins; managers get a read-only view.
   const adminsNavItem = document.getElementById("adminsNavItem");
   if (adminsNavItem) {
-    adminsNavItem.style.display = canViewAdmins(role) ? "block" : "none";
+    adminsNavItem.style.display = canViewAdmins(role) ? "" : "none";
   }
 
   const hideForCustomerService = [
@@ -209,14 +210,9 @@ function configureNavigationForRole(role) {
     }
   });
 
-  // A group heading with nothing visible under it would be a stray label.
-  document.querySelectorAll(".nav-group-label").forEach((label) => {
-    const group = label.getAttribute("data-group");
-    const visible = Array.from(
-      document.querySelectorAll(`.nav-item[data-group="${group}"]`),
-    ).some((item) => item.style.display !== "none");
-    label.style.display = visible ? "" : "none";
-  });
+  // A group with nothing visible inside it is hidden altogether.
+  refreshNavGroupVisibility();
+  refreshNavGroupBadges();
 }
 
 // Chauffeurs pages are gated by an explicit allow-list (chauffer.md §1): the
@@ -450,6 +446,9 @@ function loadPage(page) {
       loadMyProfile();
       break;
   }
+
+  // "At a glance" charts above or beside the page's list (js/core/insights.js).
+  if (typeof renderPageInsights === "function") renderPageInsights(page);
 }
 
 // Check if a page is allowed for a given admin role

@@ -77,57 +77,71 @@ const NAV_ICONS = {
     '<circle cx="12" cy="10" r="3"></circle><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"></path>',
 };
 
-// Single source of truth for the sidebar. Order = display order.
+// Group headers in the sidebar. Items with a `group` are folded under that
+// header (a dropdown the admin opens); items without one stay top-level.
+const NAV_GROUPS = {
+  marketplace: { label: "Marketplace", icon: "cars" },
+  payments: { label: "Payments", icon: "payment-methods" },
+  growth: { label: "Growth", icon: "referrals" },
+  trust: { label: "Support & Trust", icon: "support" },
+  b2b: { label: "B2B", icon: "b2b" },
+  chauffeurs: { label: "Chauffeurs", icon: "chauffeur-drivers" },
+  content: { label: "Content", icon: "newsroom" },
+};
+
+// Single source of truth for the sidebar. Order = display order; a group's
+// header is drawn where its first item sits. `title` is the page heading when
+// the sidebar label is shortened inside its group.
 const NAV_ITEMS = [
   { page: "dashboard", label: "Dashboard", icon: "dashboard" },
-  { page: "hosts", label: "Hosts", icon: "hosts" },
-  { page: "clients", label: "Clients", icon: "clients" },
-  { page: "cars", label: "Cars", icon: "cars" },
-  { page: "verifications", label: "Verifications", icon: "verifications" },
-  // Feedback is hidden for now (the page itself still works at #feedback).
-  // Drop `hidden: true` to put it back in the sidebar.
-  { page: "feedback", label: "Feedback", icon: "feedback", hidden: true },
-  { page: "notifications", label: "Notifications", icon: "notifications" },
-  {
-    page: "payment-methods",
-    label: "Payment Methods",
-    icon: "payment-methods",
-  },
   { page: "bookings", label: "Bookings", icon: "bookings" },
-  { page: "withdrawals", label: "Withdrawals", icon: "withdrawals" },
-  { page: "referrals", label: "Referrals", icon: "referrals" },
-  { page: "affiliates", label: "Affiliates", icon: "affiliates" },
-  {
-    page: "referral-earnings",
-    label: "Referral Earnings",
-    icon: "referral-earnings",
-  },
-  { page: "refunds", label: "Refunds", icon: "refunds" },
-  { page: "deposit-claims", label: "Deposit Claims", icon: "deposit-claims" },
+  { page: "revenue", label: "Revenue", icon: "revenue" },
+
+  { page: "hosts", label: "Hosts", icon: "hosts", group: "marketplace" },
+  { page: "clients", label: "Clients", icon: "clients", group: "marketplace" },
+  { page: "cars", label: "Cars", icon: "cars", group: "marketplace" },
+  { page: "verifications", label: "Verifications", icon: "verifications", group: "marketplace" },
+
+  { page: "payment-methods", label: "Payment Methods", icon: "payment-methods", group: "payments" },
+  { page: "withdrawals", label: "Withdrawals", icon: "withdrawals", group: "payments" },
+  { page: "refunds", label: "Refunds", icon: "refunds", group: "payments" },
+  { page: "deposit-claims", label: "Deposit Claims", icon: "deposit-claims", group: "payments" },
   // Stellar pilot (stellar.md Part 2). Hidden until the backend answers for
   // them: their badge sources below call revealPilotNav() on success, so a
   // backend without the endpoints never shows the rows.
-  { page: "waiver-claims", label: "Waiver Claims", icon: "waiver-claims", hidden: true },
-  { page: "stellar", label: "Stellar", icon: "stellar", hidden: true },
-  { page: "subscribers", label: "Email Service", icon: "subscribers" },
-  { page: "revenue", label: "Revenue", icon: "revenue" },
-  { page: "support", label: "Support", icon: "support" },
-  { page: "moderation", label: "Moderation", icon: "moderation" },
-  { page: "b2b", label: "B2B Businesses", icon: "b2b" },
-  { page: "b2b-fleet", label: "B2B Fleet", icon: "b2b-fleet" },
-  { page: "b2b-support", label: "B2B Support", icon: "b2b-support" },
-  { page: "b2b-revenue", label: "B2B Revenue", icon: "b2b-revenue" },
-  { page: "b2b-testimonials", label: "B2B Testimonials", icon: "b2b-testimonials" },
-  { page: "newsroom", label: "Newsroom", icon: "newsroom" },
-  { page: "status-incidents", label: "Status Page", icon: "status-incidents" },
-  { page: "fuel-prices", label: "Fuel Prices", icon: "fuel-prices" },
-  // Chauffeurs (chauffer.md). `group` draws a heading above the first item.
-  { page: "chauffeur-applications", label: "Applications", icon: "chauffeur-applications", group: "Chauffeurs" },
-  { page: "chauffeur-drivers", label: "Drivers", icon: "chauffeur-drivers", group: "Chauffeurs" },
-  { page: "driving-licences", label: "Licences", icon: "driving-licences", group: "Chauffeurs" },
-  { page: "chauffeur-hires", label: "Hires", icon: "chauffeur-hires", group: "Chauffeurs" },
-  { page: "chauffeur-withdrawals", label: "Withdrawals", icon: "withdrawals", group: "Chauffeurs" },
-  { page: "chauffeur-refunds", label: "Refunds", icon: "refunds", group: "Chauffeurs" },
+  { page: "waiver-claims", label: "Waiver Claims", icon: "waiver-claims", group: "payments", hidden: true },
+  { page: "stellar", label: "Stellar", icon: "stellar", group: "payments", hidden: true },
+
+  { page: "referrals", label: "Referrals", icon: "referrals", group: "growth" },
+  { page: "referral-earnings", label: "Referral Earnings", icon: "referral-earnings", group: "growth" },
+  { page: "affiliates", label: "Affiliates", icon: "affiliates", group: "growth" },
+  { page: "subscribers", label: "Email Service", icon: "subscribers", group: "growth" },
+  { page: "notifications", label: "Notifications", icon: "notifications", group: "growth" },
+
+  { page: "support", label: "Support", icon: "support", group: "trust" },
+  { page: "moderation", label: "Moderation", icon: "moderation", group: "trust" },
+  // Feedback is hidden for now (the page itself still works at #feedback).
+  // Drop `hidden: true` to put it back in the sidebar.
+  { page: "feedback", label: "Feedback", icon: "feedback", group: "trust", hidden: true },
+
+  { page: "b2b", label: "Businesses", icon: "b2b", group: "b2b" },
+  { page: "b2b-fleet", label: "Fleet", icon: "b2b-fleet", group: "b2b" },
+  { page: "b2b-support", label: "Support", icon: "b2b-support", group: "b2b" },
+  { page: "b2b-revenue", label: "Revenue", icon: "b2b-revenue", group: "b2b" },
+  { page: "b2b-testimonials", label: "Testimonials", icon: "b2b-testimonials", group: "b2b" },
+
+  // Chauffeurs (chauffer.md).
+  { page: "chauffeur-applications", label: "Applications", icon: "chauffeur-applications", group: "chauffeurs" },
+  { page: "chauffeur-drivers", label: "Drivers", icon: "chauffeur-drivers", group: "chauffeurs" },
+  { page: "driving-licences", label: "Licences", icon: "driving-licences", group: "chauffeurs" },
+  { page: "chauffeur-hires", label: "Hires", icon: "chauffeur-hires", group: "chauffeurs" },
+  { page: "chauffeur-withdrawals", label: "Withdrawals", icon: "withdrawals", group: "chauffeurs" },
+  { page: "chauffeur-refunds", label: "Refunds", icon: "refunds", group: "chauffeurs" },
+
+  { page: "newsroom", label: "Newsroom", icon: "newsroom", group: "content" },
+  { page: "status-incidents", label: "Status Page", icon: "status-incidents", group: "content" },
+  { page: "fuel-prices", label: "Fuel Prices", icon: "fuel-prices", group: "content" },
+
   {
     page: "admins",
     label: "Admins",
@@ -146,41 +160,143 @@ function navIconSvgEl(name) {
   );
 }
 
+const NAV_GROUPS_OPEN_KEY = "admin_nav_groups_open";
+
+function navOpenGroups() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(NAV_GROUPS_OPEN_KEY) || "[]"));
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function saveNavOpenGroups() {
+  const open = Array.from(document.querySelectorAll(".nav-group.open")).map(
+    (g) => g.dataset.group,
+  );
+  try {
+    localStorage.setItem(NAV_GROUPS_OPEN_KEY, JSON.stringify(open));
+  } catch (e) {
+    /* storage blocked: the open state just won't survive a reload */
+  }
+}
+
+function navItemHtml(item) {
+  const cls = "nav-item" + (item.page === "dashboard" ? " active" : "");
+  const idAttr = item.id ? ` id="${item.id}"` : "";
+  const styleAttr = item.hidden ? ' style="display: none;"' : "";
+  const groupAttr = item.group ? ` data-group="${item.group}"` : "";
+  return (
+    `<a href="#" class="${cls}" data-page="${item.page}"${idAttr}${styleAttr}${groupAttr} title="${item.label}">` +
+    `<span class="nav-icon">${navIconSvgEl(item.icon)}</span>` +
+    `<span class="nav-label">${item.label}</span>` +
+    `<span class="nav-badge" id="navBadge-${item.page}" style="display:none;"></span>` +
+    `</a>`
+  );
+}
+
 // Render the sidebar nav from NAV_ITEMS. Must run before setupNavigation()
 // (which wires click handlers) and before configureNavigationForRole().
 function renderSidebar() {
   const nav = document.getElementById("sidebarNav");
   if (!nav) return;
-  let lastGroup = null;
-  nav.innerHTML = NAV_ITEMS.map((item) => {
-    const heading =
-      item.group && item.group !== lastGroup
-        ? `<div class="nav-group-label" data-group="${item.group}">${item.group}</div>`
-        : "";
-    lastGroup = item.group || null;
-    const cls = "nav-item" + (item.page === "dashboard" ? " active" : "");
-    const idAttr = item.id ? ` id="${item.id}"` : "";
-    const styleAttr = item.hidden ? ' style="display: none;"' : "";
-    const groupAttr = item.group ? ` data-group="${item.group}"` : "";
-    return (
-      heading +
-      `<a href="#" class="${cls}" data-page="${item.page}"${idAttr}${styleAttr}${groupAttr} title="${item.label}">` +
-      `<span class="nav-icon">${navIconSvgEl(item.icon)}</span>` +
-      `<span class="nav-label">${item.label}</span>` +
-      `<span class="nav-badge" id="navBadge-${item.page}" style="display:none;"></span>` +
-      `</a>`
+  const open = navOpenGroups();
+  const html = [];
+  const seen = new Set();
+  NAV_ITEMS.forEach((item) => {
+    if (!item.group) {
+      html.push(navItemHtml(item));
+      return;
+    }
+    if (seen.has(item.group)) return;
+    seen.add(item.group);
+    const g = NAV_GROUPS[item.group] || { label: item.group, icon: "" };
+    const children = NAV_ITEMS.filter((i) => i.group === item.group);
+    const isOpen = open.has(item.group);
+    html.push(
+      `<div class="nav-group${isOpen ? " open" : ""}" data-group="${item.group}">` +
+        `<button type="button" class="nav-group-toggle" aria-expanded="${isOpen}" title="${g.label}">` +
+        `<span class="nav-icon">${navIconSvgEl(g.icon)}</span>` +
+        `<span class="nav-label">${g.label}</span>` +
+        `<span class="nav-badge nav-group-badge" style="display:none;"></span>` +
+        `<svg class="nav-group-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>` +
+        `</button>` +
+        `<div class="nav-group-items"><div class="nav-group-inner">${children.map(navItemHtml).join("")}</div></div>` +
+        `</div>`,
     );
-  }).join("");
+  });
+  nav.innerHTML = html.join("");
+  refreshNavGroupVisibility();
+
+  nav.querySelectorAll(".nav-group-toggle").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const group = btn.closest(".nav-group");
+      const layout = document.getElementById("dashboardLayout");
+      // In the icon-only rail the items can't show, so a group click widens
+      // the sidebar and opens that group.
+      if (layout && layout.classList.contains("sidebar-collapsed")) {
+        document.getElementById("sidebarCollapseToggle")?.click();
+        setNavGroupOpen(group, true);
+        return;
+      }
+      setNavGroupOpen(group, !group.classList.contains("open"));
+    });
+  });
+}
+
+function setNavGroupOpen(group, isOpen) {
+  if (!group) return;
+  group.classList.toggle("open", isOpen);
+  group.querySelector(".nav-group-toggle")?.setAttribute("aria-expanded", String(isOpen));
+  saveNavOpenGroups();
+}
+
+// Open the group holding `page` and mark the group as holding the active page.
+function revealNavItem(page) {
+  document.querySelectorAll(".nav-group").forEach((g) => {
+    const has = !!g.querySelector(`.nav-item[data-page="${page}"]`);
+    g.classList.toggle("has-active", has);
+    if (has && !g.classList.contains("open")) setNavGroupOpen(g, true);
+  });
+}
+
+// A group with nothing visible inside (role rules, pilot pages) is hidden.
+function refreshNavGroupVisibility() {
+  document.querySelectorAll(".nav-group").forEach((g) => {
+    const visible = Array.from(g.querySelectorAll(".nav-item")).some(
+      (i) => i.style.display !== "none",
+    );
+    g.style.display = visible ? "" : "none";
+  });
+}
+
+// Sum the waiting counts of a group's items onto its header, so a closed
+// group still shows there's work inside.
+function refreshNavGroupBadges() {
+  document.querySelectorAll(".nav-group").forEach((g) => {
+    let sum = 0;
+    g.querySelectorAll(".nav-item").forEach((i) => {
+      if (i.style.display === "none") return;
+      sum += Number(navBadgeCounts[i.dataset.page] || 0);
+    });
+    const el = g.querySelector(".nav-group-badge");
+    if (!el) return;
+    el.textContent = sum > 99 ? "99+" : String(sum);
+    el.style.display = sum > 0 ? "" : "none";
+  });
 }
 
 // ---------------------------------------------------------------------------
 // Sidebar notification badges: surface work that needs the admin's attention
 // (unread support, cars to verify, payouts, requests to approve) on the nav itself.
 // ---------------------------------------------------------------------------
+const navBadgeCounts = {};
+
 function setNavBadge(page, count) {
   const el = document.getElementById("navBadge-" + page);
   if (!el) return;
   const n = Number(count) || 0;
+  navBadgeCounts[page] = n;
   if (n > 0) {
     el.textContent = n > 99 ? "99+" : String(n);
     el.style.display = "";
@@ -190,6 +306,7 @@ function setNavBadge(page, count) {
     el.style.display = "none";
     el.removeAttribute("title");
   }
+  refreshNavGroupBadges();
 }
 
 let navBadgeTimer = null;
@@ -392,7 +509,7 @@ function setupMobileNav() {
   window.closeAdminMobileNav = closeNav;
 }
 
-// Wire the Dark mode switch in the profile menu. The theme itself is applied
+// Wire the dark mode button in the top bar. The theme itself is applied
 // by js/core/theme.js (which runs in <head>); this only reflects and flips it.
 function initThemeToggle() {
   const toggle = document.getElementById("themeToggle");

@@ -351,14 +351,14 @@ function formatDateLabel(dateString) {
 // grid/axis colours that work on whichever theme is active.
 function chartGridColor() {
   return document.documentElement.getAttribute("data-theme") === "dark"
-    ? "rgba(255, 255, 255, 0.08)"
-    : "rgba(17, 24, 39, 0.05)";
+    ? "#2c2c2a"
+    : "#eceef2";
 }
 
 function chartAxisColor() {
   return document.documentElement.getAttribute("data-theme") === "dark"
-    ? "#78776f"
-    : "#9ca3af";
+    ? "#898781"
+    : "#898781";
 }
 
 function currentAdminInfo() {

@@ -2,34 +2,17 @@
 // Classic script (not a module): top-level functions and vars are global by design.
 //
 // The charts are intentionally distinct (no two show the same series):
-//   1. revenueTrendChart   — area: OUR revenue per month (cars + chauffeur hires)
-//   1b. chauffeurIncomeChart — lines: chauffeur commission vs trip value per month
-//   2. cashFlowChart       — stacked bars: processed cash split into commission + host payout
-//   3. bookingVolumeChart  — bars: paid bookings per month
-//   4. revenueSplitChart   — doughnut: all-time commission vs host payout (with centre total)
+//   1. revenueTrendChart    — stacked bars: OUR revenue per month by source (cars, chauffeurs)
+//   1b. chauffeurIncomeChart — area + dashed line: chauffeur commission vs trip value
+//   2. cashFlowChart        — stacked area: processed cash = host payout + commission
+//   3. bookingVolumeChart   — bars: paid bookings per month
+//   4. revenueSplitChart    — donut: all-time commission vs host payout (total in the hole)
+// All are drawn by js/core/charts.js.
 //
 // All numbers come straight from the ledger via the backend (no hardcoded
 // commission rate), so every chart reconciles with the KPI cards above.
 
-let revenueTrendChart = null;
-let chauffeurIncomeChart = null;
-let cashFlowChart = null;
-let bookingVolumeChart = null;
-let revenueSplitChart = null;
-
-// Premium palette
-const REV_COLORS = {
-  commission: "#10b981", // emerald — our revenue
-  commissionSoft: "rgba(16, 185, 129, 0.14)",
-  hostPayout: "#6366f1", // indigo — paid to hosts
-  hostPayoutSoft: "rgba(99, 102, 241, 0.14)",
-  bookings: "#a855f7", // violet — booking volume
-  bookingsSoft: "rgba(168, 85, 247, 0.14)",
-  chauffeur: "#f59e0b", // amber — chauffeur hires
-  tripValue: "#94a3b8", // slate — what renters paid for hires
-};
-
-// Shared currency formatter (KES, no decimals)
+// Shared currency formatter (KES, no decimals). b2b-revenue.js uses it too.
 const revFmt = (n) =>
   (n || 0).toLocaleString("en-KE", {
     style: "currency",
@@ -37,49 +20,7 @@ const revFmt = (n) =>
     maximumFractionDigits: 0,
   });
 
-const revShort = (v) =>
-  v >= 1000000
-    ? (v / 1000000).toFixed(v % 1000000 ? 1 : 0) + "M"
-    : v >= 1000
-    ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + "k"
-    : "" + v;
-
-// Premium tooltip styling reused across charts
-const revTooltip = {
-  backgroundColor: "rgba(17, 24, 39, 0.92)",
-  titleColor: "#f9fafb",
-  bodyColor: "#e5e7eb",
-  padding: 12,
-  cornerRadius: 8,
-  displayColors: true,
-  usePointStyle: true,
-  boxPadding: 6,
-  titleFont: { size: 12, weight: "600" },
-  bodyFont: { size: 12 },
-};
-
-// Doughnut centre-text plugin (renders total in the hole)
-const doughnutCenterText = {
-  id: "doughnutCenterText",
-  afterDraw(chart) {
-    const opts = chart.config.options.plugins?.centerText;
-    if (!opts || !opts.text) return;
-    const { ctx, chartArea } = chart;
-    if (!chartArea) return;
-    const cx = (chartArea.left + chartArea.right) / 2;
-    const cy = (chartArea.top + chartArea.bottom) / 2;
-    ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#9ca3af";
-    ctx.font = "600 11px Inter, system-ui, sans-serif";
-    ctx.fillText(opts.label || "", cx, cy - 14);
-    ctx.fillStyle = "#111827";
-    ctx.font = "700 20px Inter, system-ui, sans-serif";
-    ctx.fillText(opts.text, cx, cy + 6);
-    ctx.restore();
-  },
-};
+const revShort = (v) => vizShort(v);
 
 // Revenue skeletons: four stat tiles plus a plot placeholder in each of the
 // page's chart cards. See js/core/skeletons.js.
@@ -152,376 +93,121 @@ async function loadRevenue() {
   }
 }
 
-// 1. Revenue Trend — smooth gradient area of OUR revenue per month, car
-// commission plus chauffeur commission (tooltip shows the split)
+// 1. Revenue over time — stacked bars per month: car commission + chauffeur
+// commission. The bar height is our total revenue; the tooltip footer sums it.
 function createRevenueTrendChart(data) {
   const canvas = document.getElementById("revenueTrendChart");
   if (!canvas) return;
-  if (revenueTrendChart) revenueTrendChart.destroy();
-
-  const ctx = canvas.getContext("2d");
   const monthly = data.monthly_breakdown || [];
-  const labels = monthly.map((m) => m.label);
-  const values = monthly.map((m) => m.total_revenue ?? (m.commission || 0));
-
-  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height || 240);
-  gradient.addColorStop(0, "rgba(16, 185, 129, 0.32)");
-  gradient.addColorStop(1, "rgba(16, 185, 129, 0.0)");
-
-  revenueTrendChart = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "Revenue",
-          data: values,
-          fill: true,
-          backgroundColor: gradient,
-          borderColor: REV_COLORS.commission,
-          borderWidth: 2.5,
-          tension: 0.4,
-          pointRadius: 0,
-          pointHoverRadius: 6,
-          pointBackgroundColor: REV_COLORS.commission,
-          pointBorderColor: "#fff",
-          pointBorderWidth: 2,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { intersect: false, mode: "index" },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          ...revTooltip,
-          callbacks: {
-            label: (c) => `Revenue: ${revFmt(c.raw)}`,
-            afterLabel: (c) => {
-              const m = monthly[c.dataIndex] || {};
-              return `Cars ${revFmt(m.commission)} · Chauffeurs ${revFmt(m.chauffeur_commission)}`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          border: { display: false },
-          ticks: { color: chartAxisColor(), font: { size: 11 } },
-        },
-        y: {
-          beginAtZero: true,
-          grid: { color: chartGridColor() },
-          border: { display: false },
-          ticks: {
-            color: chartAxisColor(),
-            font: { size: 11 },
-            maxTicksLimit: 5,
-            callback: (v) => "KES " + revShort(v),
-          },
-        },
-      },
-    },
+  const series = [
+    { label: "Car bookings", data: monthly.map((m) => m.commission || 0), color: vizCat(0) },
+    { label: "Chauffeur hires", data: monthly.map((m) => m.chauffeur_commission || 0), color: vizCat(1) },
+  ];
+  vizBar(canvas, {
+    labels: monthly.map((m) => m.label),
+    series,
+    stacked: true,
+    maxBar: 34,
+    yFormat: (v) => vizShort(v),
+    valueFormat: revFmt,
+    footer: (items) => `Revenue: ${revFmt(items.reduce((s, i) => s + (i.raw || 0), 0))}`,
   });
+  const legend = document.getElementById("revenueTrendLegend");
+  if (legend) {
+    const hires = data.chauffeurs || {};
+    legend.innerHTML = vizLegendHtml([
+      { label: "Car bookings", color: vizCat(0), value: revFmt(data.commission) },
+      { label: "Chauffeur hires", color: vizCat(1), value: revFmt(hires.commission) },
+    ]);
+  }
 }
 
-// 1b. Chauffeur Income — our commission on hires (filled line) against the
-// trip value renters paid (dashed), per month. Counted when a trip completes
-// or a late cancellation keeps money; cash trips' commission is included.
+// 1b. Chauffeur income — our commission on hires (area) against the trip
+// value renters paid (dashed line), per month. Same unit, one axis.
 function createChauffeurIncomeChart(data) {
   const canvas = document.getElementById("chauffeurIncomeChart");
   if (!canvas) return;
-  if (chauffeurIncomeChart) chauffeurIncomeChart.destroy();
-
   const hires = data.chauffeurs || { commission: 0, trips: 0 };
   const pill = document.getElementById("chauffeurIncomePill");
   if (pill) {
-    pill.textContent = `${revFmt(hires.commission)} all time · ${hires.trips} trip${hires.trips === 1 ? "" : "s"}`;
+    pill.textContent = `${revFmt(hires.commission)} · ${hires.trips} trip${hires.trips === 1 ? "" : "s"}`;
   }
-
-  const ctx = canvas.getContext("2d");
   const monthly = data.monthly_breakdown || [];
-  const labels = monthly.map((m) => m.label);
-
-  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height || 240);
-  gradient.addColorStop(0, "rgba(245, 158, 11, 0.28)");
-  gradient.addColorStop(1, "rgba(245, 158, 11, 0.0)");
-
-  chauffeurIncomeChart = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "Our commission",
-          data: monthly.map((m) => m.chauffeur_commission || 0),
-          fill: true,
-          backgroundColor: gradient,
-          borderColor: REV_COLORS.chauffeur,
-          borderWidth: 2.5,
-          tension: 0.4,
-          pointRadius: 3,
-          pointHoverRadius: 6,
-          pointBackgroundColor: REV_COLORS.chauffeur,
-          pointBorderColor: "#fff",
-          pointBorderWidth: 2,
-        },
-        {
-          label: "Trip value",
-          data: monthly.map((m) => m.chauffeur_gross || 0),
-          fill: false,
-          borderColor: REV_COLORS.tripValue,
-          borderWidth: 2,
-          borderDash: [6, 4],
-          tension: 0.4,
-          pointRadius: 0,
-          pointHoverRadius: 5,
-          pointBackgroundColor: REV_COLORS.tripValue,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { intersect: false, mode: "index" },
-      plugins: {
-        legend: {
-          position: "bottom",
-          labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 8, padding: 16, color: "#64748b", font: { size: 11 } },
-        },
-        tooltip: {
-          ...revTooltip,
-          callbacks: {
-            label: (c) => `${c.dataset.label}: ${revFmt(c.raw)}`,
-            footer: (items) => {
-              const trips = monthly[items[0]?.dataIndex]?.chauffeur_trips || 0;
-              return `${trips} completed trip${trips === 1 ? "" : "s"}`;
-            },
-          },
-          footerColor: "#f9fafb",
-          footerFont: { size: 11, weight: "600" },
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          border: { display: false },
-          ticks: { color: chartAxisColor(), font: { size: 11 } },
-        },
-        y: {
-          beginAtZero: true,
-          grid: { color: chartGridColor() },
-          border: { display: false },
-          ticks: {
-            color: chartAxisColor(),
-            font: { size: 11 },
-            maxTicksLimit: 5,
-            callback: (v) => "KES " + revShort(v),
-          },
-        },
-      },
+  const series = [
+    { label: "Our commission", data: monthly.map((m) => m.chauffeur_commission || 0), color: vizCat(1) },
+    { label: "Trip value", data: monthly.map((m) => m.chauffeur_gross || 0), color: vizChrome().muted, dashed: true, fill: false },
+  ];
+  vizLine(canvas, {
+    labels: monthly.map((m) => m.label),
+    series,
+    yFormat: (v) => vizShort(v),
+    valueFormat: revFmt,
+    footer: (items) => {
+      const trips = monthly[items[0]?.dataIndex]?.chauffeur_trips || 0;
+      return `${trips} completed trip${trips === 1 ? "" : "s"}`;
     },
   });
+  const legend = document.getElementById("chauffeurIncomeLegend");
+  if (legend) legend.innerHTML = vizLegendHtml(series.map((s) => ({ label: s.label, color: s.color })));
 }
 
-// 2. Cash Flow — stacked bars: processed cash = host payout + commission, per month
+// 2. Cash flow — car booking cash per month as a stacked area: what hosts
+// were paid underneath, our commission on top. The top edge is processed cash.
 function createCashFlowChart(data) {
   const canvas = document.getElementById("cashFlowChart");
   if (!canvas) return;
-  if (cashFlowChart) cashFlowChart.destroy();
-
-  const ctx = canvas.getContext("2d");
   const monthly = data.monthly_breakdown || [];
-  const labels = monthly.map((m) => m.label);
-  const hostData = monthly.map((m) => m.host_payout || 0);
-  const commissionData = monthly.map((m) => m.commission || 0);
-
-  cashFlowChart = new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "Host Payout",
-          data: hostData,
-          backgroundColor: REV_COLORS.hostPayout,
-          borderRadius: { topLeft: 0, topRight: 0, bottomLeft: 6, bottomRight: 6 },
-          borderSkipped: false,
-          stack: "cash",
-          maxBarThickness: 38,
-        },
-        {
-          label: "Revenue (Commission)",
-          data: commissionData,
-          backgroundColor: REV_COLORS.commission,
-          borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
-          borderSkipped: false,
-          stack: "cash",
-          maxBarThickness: 38,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { intersect: false, mode: "index" },
-      plugins: {
-        legend: {
-          position: "bottom",
-          labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 8, padding: 16, color: "#64748b", font: { size: 11 } },
-        },
-        tooltip: {
-          ...revTooltip,
-          callbacks: {
-            label: (c) => `${c.dataset.label}: ${revFmt(c.raw)}`,
-            footer: (items) => {
-              const total = items.reduce((s, i) => s + (i.raw || 0), 0);
-              return `Processed: ${revFmt(total)}`;
-            },
-          },
-          footerColor: "#f9fafb",
-          footerFont: { size: 11, weight: "600" },
-        },
-      },
-      scales: {
-        x: {
-          stacked: true,
-          grid: { display: false },
-          border: { display: false },
-          ticks: { color: chartAxisColor(), font: { size: 11 } },
-        },
-        y: {
-          stacked: true,
-          beginAtZero: true,
-          grid: { color: chartGridColor() },
-          border: { display: false },
-          ticks: {
-            color: chartAxisColor(),
-            font: { size: 11 },
-            maxTicksLimit: 5,
-            callback: (v) => "KES " + revShort(v),
-          },
-        },
-      },
-    },
+  const series = [
+    { label: "Host payout", data: monthly.map((m) => m.host_payout || 0), color: vizCat(6) },
+    { label: "Our commission", data: monthly.map((m) => m.commission || 0), color: vizCat(0) },
+  ];
+  vizLine(canvas, {
+    labels: monthly.map((m) => m.label),
+    series,
+    stacked: true,
+    yFormat: (v) => vizShort(v),
+    valueFormat: revFmt,
+    footer: (items) => `Processed: ${revFmt(items.reduce((s, i) => s + (i.raw || 0), 0))}`,
   });
+  const legend = document.getElementById("cashFlowLegend");
+  if (legend) legend.innerHTML = vizLegendHtml(series.map((s) => ({ label: s.label, color: s.color })));
 }
 
-// 3. Booking Volume — rounded bars of paid bookings per month
+// 3. Booking volume — paid car bookings per month.
 function createBookingVolumeChart(data) {
   const canvas = document.getElementById("bookingVolumeChart");
   if (!canvas) return;
-  if (bookingVolumeChart) bookingVolumeChart.destroy();
-
-  const ctx = canvas.getContext("2d");
   const monthly = data.monthly_breakdown || [];
-  const labels = monthly.map((m) => m.label);
-  const counts = monthly.map((m) => m.booking_count || 0);
-
-  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height || 240);
-  gradient.addColorStop(0, REV_COLORS.bookings);
-  gradient.addColorStop(1, "rgba(168, 85, 247, 0.45)");
-
-  bookingVolumeChart = new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "Bookings",
-          data: counts,
-          backgroundColor: gradient,
-          hoverBackgroundColor: REV_COLORS.bookings,
-          borderRadius: 8,
-          borderSkipped: false,
-          maxBarThickness: 38,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          ...revTooltip,
-          callbacks: {
-            label: (c) => `${c.raw} booking${c.raw === 1 ? "" : "s"}`,
-          },
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          border: { display: false },
-          ticks: { color: chartAxisColor(), font: { size: 11 } },
-        },
-        y: {
-          beginAtZero: true,
-          grid: { color: chartGridColor() },
-          border: { display: false },
-          ticks: {
-            color: chartAxisColor(),
-            font: { size: 11 },
-            precision: 0,
-            maxTicksLimit: 5,
-          },
-        },
-      },
-    },
+  vizBar(canvas, {
+    labels: monthly.map((m) => m.label),
+    series: [{ label: "Paid bookings", data: monthly.map((m) => m.booking_count || 0), color: vizCat(2) }],
+    maxBar: 30,
   });
 }
 
-// 4. Revenue Split — doughnut of all-time commission vs host payout, total in centre
+// 4. Where the money goes — all-time car booking cash: commission vs payout.
 function createRevenueSplitChart(data) {
   const canvas = document.getElementById("revenueSplitChart");
   if (!canvas) return;
-  if (revenueSplitChart) revenueSplitChart.destroy();
-
-  const ctx = canvas.getContext("2d");
   const commission = data.commission || 0;
   const hostPayout = data.host_payout || 0;
   const total = commission + hostPayout;
-
-  revenueSplitChart = new Chart(ctx, {
-    type: "doughnut",
-    plugins: [doughnutCenterText],
-    data: {
-      labels: ["Revenue (Commission)", "Host Payout"],
-      datasets: [
-        {
-          data: [commission, hostPayout],
-          backgroundColor: [REV_COLORS.commission, REV_COLORS.hostPayout],
-          hoverOffset: 6,
-          borderColor: "#fff",
-          borderWidth: 3,
-          spacing: 2,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: "70%",
-      plugins: {
-        centerText: { label: "Net Cash", text: "KES " + revShort(total) },
-        legend: {
-          position: "bottom",
-          labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 8, padding: 16, color: "#64748b", font: { size: 11 } },
-        },
-        tooltip: {
-          ...revTooltip,
-          callbacks: {
-            label: (c) => {
-              const pct = total ? ((c.raw / total) * 100).toFixed(1) : 0;
-              return ` ${c.label}: ${revFmt(c.raw)} (${pct}%)`;
-            },
-          },
-        },
-      },
-    },
+  const items = [
+    { label: "Our commission", value: commission, color: vizCat(0) },
+    { label: "Host payout", value: hostPayout, color: vizCat(6) },
+  ];
+  vizDonut(canvas, {
+    labels: items.map((i) => i.label),
+    values: items.map((i) => i.value),
+    colors: items.map((i) => i.color),
+    centerLabel: "Processed",
+    centerValue: "KES " + vizShort(total),
+    valueFormat: revFmt,
   });
+  const legend = document.getElementById("revenueSplitLegend");
+  if (legend) {
+    legend.innerHTML = vizLegendHtml(
+      items.map((i) => ({ label: i.label, color: i.color, value: `${total ? Math.round((i.value / total) * 100) : 0}%` })),
+    );
+  }
 }

@@ -214,7 +214,7 @@ async function viewHostDetails(hostId) {
             
             <div class="host-detail-section">
                 <h3>Bio</h3>
-                <div class="detail-value" style="padding: 12px; background-color: var(--app-bg); border-radius: 0; min-height: 60px;">
+                <div class="detail-value" style="padding: 12px; background-color: var(--app-bg); border-radius: var(--radius); min-height: 60px;">
                     ${host.bio || "No bio provided"}
                 </div>
             </div>
@@ -293,7 +293,7 @@ function showHostCredentialsModal(result) {
             <tr><td style="padding: 6px 12px 6px 0;"><strong>Host</strong></td><td>${escapeHtml(result.full_name)}</td></tr>
             <tr><td style="padding: 6px 12px 6px 0;"><strong>Login email</strong></td><td>${escapeHtml(result.email)}</td></tr>
             <tr><td style="padding: 6px 12px 6px 0;"><strong>Temporary password</strong></td>
-                <td><code id="hostTempPassword" style="background:#f2f2f2;padding:4px 8px;border-radius: 0;font-size:15px;">${escapeHtml(result.temp_password)}</code>
+                <td><code id="hostTempPassword" style="background:#f2f2f2;padding:4px 8px;border-radius: var(--radius);font-size:15px;">${escapeHtml(result.temp_password)}</code>
                     <button class="btn btn-small btn-secondary" style="margin-left:8px;" onclick="copyHostTempPassword()">Copy</button></td></tr>
         </table>
         <p style="font-size: 13px; color: #666;">This password is shown only once and is not stored in plaintext. Fingerprint and Face ID sign-ins on the host’s devices have been signed out. They should change this password after signing in.</p>

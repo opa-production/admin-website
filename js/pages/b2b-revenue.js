@@ -9,7 +9,7 @@
 // Every amount is what a wallet was actually charged (after Ardena app
 // commission was credited), so the tiles and the chart reconcile with the
 // payments table. The run rate is the exception and says so: it is list price.
-// Reuses revFmt / revShort / revTooltip / REV_COLORS from revenue.js.
+// Reuses revFmt from revenue.js; the chart is drawn by js/core/charts.js.
 
 let b2bRevenueChart = null;
 let b2bRevenueTab = "workspaces";
@@ -107,62 +107,20 @@ async function loadB2BRevenue() {
 function createB2BRevenueChart(data) {
   const canvas = document.getElementById("b2bRevenueChart");
   if (!canvas) return;
-  if (b2bRevenueChart) b2bRevenueChart.destroy();
-
-  const ctx = canvas.getContext("2d");
   const monthly = data.monthly || [];
-
-  b2bRevenueChart = new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels: monthly.map((m) => m.label),
-      datasets: [
-        {
-          label: "Subscription revenue",
-          data: monthly.map((m) => m.amount || 0),
-          backgroundColor: REV_COLORS.commission,
-          borderRadius: 6,
-          borderSkipped: false,
-          maxBarThickness: 38,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          ...revTooltip,
-          callbacks: {
-            label: (c) => `Collected: ${revFmt(c.raw)}`,
-            afterLabel: (c) => {
-              const m = monthly[c.dataIndex] || {};
-              return `${m.payments || 0} payment${m.payments === 1 ? "" : "s"} from ${m.businesses || 0} workspace${m.businesses === 1 ? "" : "s"}`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          border: { display: false },
-          ticks: { color: chartAxisColor(), font: { size: 11 } },
-        },
-        y: {
-          beginAtZero: true,
-          grid: { color: chartGridColor() },
-          border: { display: false },
-          ticks: {
-            color: chartAxisColor(),
-            font: { size: 11 },
-            maxTicksLimit: 5,
-            callback: (v) => "KES " + revShort(v),
-          },
-        },
-      },
-    },
+  b2bRevenueChart = vizBar(canvas, {
+    labels: monthly.map((m) => m.label),
+    series: [{ label: "Collected", data: monthly.map((m) => m.amount || 0), color: vizCat(0) }],
+    yFormat: (v) => vizShort(v),
+    valueFormat: revFmt,
+    maxBar: 30,
   });
+  if (b2bRevenueChart) {
+    b2bRevenueChart.options.plugins.tooltip.callbacks.afterLabel = (c) => {
+      const m = monthly[c.dataIndex] || {};
+      return `${m.payments || 0} payment${m.payments === 1 ? "" : "s"} from ${m.businesses || 0} workspace${m.businesses === 1 ? "" : "s"}`;
+    };
+  }
 }
 
 function switchB2BRevenueTab(tab) {

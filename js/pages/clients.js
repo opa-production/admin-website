@@ -139,7 +139,7 @@ function faceMatchPct(score) {
 function clientDocThumb(label, url, round) {
   const shape = round
     ? "width: 140px; height: 140px; margin: 0 auto; border-radius: 50%;"
-    : "width: 100%; height: 140px; border-radius: 0;";
+    : "width: 100%; height: 140px; border-radius: var(--radius);";
   const placeholderStyle =
     shape +
     " border: 1px dashed #d1d5db; background: #f9fafb; color: #9ca3af; display: flex; align-items: center; justify-content: center; font-size: 13px; text-align: center; padding: 0 8px;";

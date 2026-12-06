@@ -1,38 +1,29 @@
-// js/pages/dashboard-home.js — extracted from dashboard.js during the per-page refactor.
+// js/pages/dashboard-home.js — the overview page.
 // Classic script (not a module): top-level functions and vars are global by design.
+//
+// Charts (all drawn with js/core/charts.js so they match every other page):
+//   • Bookings over time   — area, bookings created per day (30 days)
+//   • Car verification     — donut of verified / awaiting / denied, total in the hole
+//   • Booking outcomes     — stacked bars per day: successful vs each kind of cancel
+//   • KYC verified users   — two lines, verified hosts vs verified clients
 
+const DASH_TREND_DAYS = 30;
 
-// Chart instances storage
-let verifiedHostsChart = null;
-let verifiedClientsChart = null;
-let verificationStatusChart = null;
-let bookingOutcomesChart = null;
-let bookingsVolumeChart = null;
-
-// Normalize the kyc-trends response (an array of { date, verified, pending })
-// into the shape the KYC chart consumes.
+// Normalize the kyc-trends response (an array of { date, verified, pending }).
 function normalizeKycSeries(rows) {
   const safe = Array.isArray(rows) ? rows : [];
-  const labels = safe.map((r) => {
-    const d = new Date(r.date);
-    return isNaN(d)
-      ? r.date
-      : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  });
-  const verified_series = safe.map((r) => r.verified || 0);
-  const pending_series = safe.map((r) => r.pending || 0);
   const last = safe[safe.length - 1] || { verified: 0, pending: 0 };
   return {
-    labels,
-    verified_series,
-    pending_series,
+    labels: safe.map((r) => formatBookingDateLabel(r.date)),
+    verified_series: safe.map((r) => r.verified || 0),
+    pending_series: safe.map((r) => r.pending || 0),
     verified_now: last.verified || 0,
     pending_now: last.pending || 0,
   };
 }
 
 // Overview skeletons. The stat grid and every chart card are stood in for
-// while the three requests are in flight; see js/core/skeletons.js.
+// while the requests are in flight; see js/core/skeletons.js.
 function showDashboardSkeleton() {
   const statsGrid = document.getElementById("statsGrid");
   if (statsGrid) {
@@ -45,6 +36,26 @@ function showDashboardSkeleton() {
 function hideDashboardSkeleton() {
   document.getElementById("statsGrid")?.removeAttribute("aria-busy");
   skHideCharts("#dashboardPage");
+}
+
+const DASH_TILE_ICONS = {
+  hosts: '<circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path>',
+  clients: '<circle cx="9" cy="8" r="3.2"></circle><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"></path><path d="M16 5.2a3.2 3.2 0 0 1 0 6.1"></path><path d="M17 14.5c2.4.5 4 2.2 4 4.5"></path>',
+  cars: '<path d="M3 13l2-5a2 2 0 0 1 1.9-1.3h10.2A2 2 0 0 1 19 8l2 5"></path><path d="M3 13h18v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1z"></path>',
+  queue: '<circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline>',
+};
+
+function dashTile({ label, value, sub, icon, tone, spark, sparkColor }) {
+  return `
+    <div class="stat-card stat-card--${tone}">
+        <div class="stat-card-top">
+            <span class="stat-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DASH_TILE_ICONS[icon]}</svg></span>
+            ${spark ? vizSparkHtml(spark, sparkColor) : ""}
+        </div>
+        <div class="stat-label">${label}</div>
+        <div class="stat-value">${value}</div>
+        <div class="stat-subvalue">${sub}</div>
+    </div>`;
 }
 
 // Load dashboard
@@ -60,7 +71,7 @@ async function loadDashboard() {
         console.error("Failed to load KYC trends:", err);
         return { hosts: [], clients: [] };
       }),
-      api.getBookingTrends(14).catch((err) => {
+      api.getBookingTrends(DASH_TREND_DAYS).catch((err) => {
         console.error("Failed to load booking trends:", err);
         return null;
       }),
@@ -68,32 +79,46 @@ async function loadDashboard() {
 
     hideDashboardSkeleton();
 
-    statsGrid.innerHTML = `
-            <div class="stat-card">
-                <div class="stat-label">Total Hosts</div>
-                <div class="stat-value">${stats.total_hosts}</div>
-                <div class="stat-subvalue">${stats.active_hosts} active, ${stats.inactive_hosts} inactive</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Total Clients</div>
-                <div class="stat-value">${stats.total_clients}</div>
-                <div class="stat-subvalue">${stats.active_clients} active, ${stats.inactive_clients} inactive</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Total Cars</div>
-                <div class="stat-value">${stats.total_cars}</div>
-                <div class="stat-subvalue">${stats.visible_cars} visible, ${stats.hidden_cars} hidden</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Awaiting Verification</div>
-                <div class="stat-value">${stats.cars_awaiting_verification}</div>
-                <div class="stat-subvalue">${stats.verified_cars} verified, ${stats.rejected_cars} rejected</div>
-            </div>
-        `;
+    const hostsK = normalizeKycSeries(kyc.hosts);
+    const clientsK = normalizeKycSeries(kyc.clients);
+    const fmt = (n) => (Number(n) || 0).toLocaleString();
 
-    createVerifiedHostsChart(normalizeKycSeries(kyc.hosts));
-    createVerifiedClientsChart(normalizeKycSeries(kyc.clients));
+    statsGrid.innerHTML =
+      dashTile({
+        label: "Hosts",
+        value: fmt(stats.total_hosts),
+        sub: `${fmt(stats.active_hosts)} active · ${fmt(stats.inactive_hosts)} inactive`,
+        icon: "hosts",
+        tone: "blue",
+        spark: hostsK.verified_series.slice(-14),
+        sparkColor: vizCat(0),
+      }) +
+      dashTile({
+        label: "Clients",
+        value: fmt(stats.total_clients),
+        sub: `${fmt(stats.active_clients)} active · ${fmt(stats.inactive_clients)} inactive`,
+        icon: "clients",
+        tone: "green",
+        spark: clientsK.verified_series.slice(-14),
+        sparkColor: vizCat(2),
+      }) +
+      dashTile({
+        label: "Cars",
+        value: fmt(stats.total_cars),
+        sub: `${fmt(stats.visible_cars)} visible · ${fmt(stats.hidden_cars)} hidden`,
+        icon: "cars",
+        tone: "violet",
+      }) +
+      dashTile({
+        label: "Awaiting verification",
+        value: fmt(stats.cars_awaiting_verification),
+        sub: `${fmt(stats.verified_cars)} verified · ${fmt(stats.rejected_cars)} rejected`,
+        icon: "queue",
+        tone: "amber",
+      });
+
     createVerificationStatusChart(stats);
+    createKycGrowthChart(hostsK, clientsK);
     if (bookingTrends) {
       createBookingOutcomesChart(normalizeBookingOutcomes(bookingTrends));
       createBookingsVolumeChart(normalizeBookingsTrend(bookingTrends));
@@ -107,238 +132,71 @@ async function loadDashboard() {
 }
 
 // ---------------------------------------------------------------------------
-// KYC charts (Verified Hosts / Verified Clients)
-// Smooth filled area showing cumulative verified vs pending over time, plus
-// a subtitle with the current verified-share percentage.
+// KYC verified users — verified hosts vs verified clients on one count axis.
 // ---------------------------------------------------------------------------
-function buildKycChart(canvas, data, palette) {
-  const ctx = canvas.getContext("2d");
-  const height = canvas.height || 200;
-
-  const verifiedGradient = ctx.createLinearGradient(0, 0, 0, height);
-  verifiedGradient.addColorStop(0, palette.verifiedTop);
-  verifiedGradient.addColorStop(1, palette.verifiedBottom);
-
-  const pendingGradient = ctx.createLinearGradient(0, 0, 0, height);
-  pendingGradient.addColorStop(0, palette.pendingTop);
-  pendingGradient.addColorStop(1, palette.pendingBottom);
-
-  return new Chart(ctx, {
-    type: "line",
-    data: {
-      labels: data.labels,
-      datasets: [
-        {
-          label: "Verified",
-          data: data.verified_series,
-          fill: true,
-          backgroundColor: verifiedGradient,
-          borderColor: palette.verifiedLine,
-          borderWidth: 2,
-          tension: 0.4,
-          pointRadius: 0,
-          pointHoverRadius: 5,
-          pointHoverBackgroundColor: palette.verifiedLine,
-          pointHoverBorderColor: "#fff",
-          pointHoverBorderWidth: 2,
-        },
-        {
-          label: "Pending KYC",
-          data: data.pending_series,
-          fill: true,
-          backgroundColor: pendingGradient,
-          borderColor: palette.pendingLine,
-          borderWidth: 2,
-          borderDash: [4, 4],
-          tension: 0.4,
-          pointRadius: 0,
-          pointHoverRadius: 5,
-          pointHoverBackgroundColor: palette.pendingLine,
-          pointHoverBorderColor: "#fff",
-          pointHoverBorderWidth: 2,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { intersect: false, mode: "index" },
-      plugins: {
-        legend: {
-          position: "bottom",
-          labels: {
-            boxWidth: 10,
-            boxHeight: 10,
-            padding: 10,
-            usePointStyle: true,
-            pointStyle: "rectRounded",
-            font: {
-              size: 11,
-              family:
-                '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-            },
-          },
-        },
-        tooltip: {
-          padding: 10,
-          backgroundColor: "rgba(17, 24, 39, 0.92)",
-          titleFont: { size: 12, weight: "600" },
-          bodyFont: { size: 12 },
-          cornerRadius: 6,
-          displayColors: true,
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false, drawBorder: false },
-          ticks: { font: { size: 10 }, color: chartAxisColor() },
-        },
-        y: {
-          beginAtZero: true,
-          grid: { color: chartGridColor(), drawBorder: false },
-          ticks: { font: { size: 10 }, color: chartAxisColor(), precision: 0 },
-        },
-      },
-      animation: { duration: 1000, easing: "easeOutQuart" },
-    },
-  });
-}
-
-function createVerifiedHostsChart(data) {
-  const canvas = document.getElementById("verifiedHostsChart");
+function createKycGrowthChart(hosts, clients) {
+  const canvas = document.getElementById("kycGrowthChart");
   if (!canvas) return;
-  if (verifiedHostsChart) verifiedHostsChart.destroy();
+  const labels = hosts.labels.length >= clients.labels.length ? hosts.labels : clients.labels;
+  const series = [
+    { label: "Hosts", data: hosts.verified_series, color: vizCat(0) },
+    { label: "Clients", data: clients.verified_series, color: vizCat(2) },
+  ];
+  vizLine(canvas, { labels, series });
 
-  verifiedHostsChart = buildKycChart(canvas, data, {
-    verifiedLine: "rgba(37, 99, 235, 1)",
-    verifiedTop: "rgba(37, 99, 235, 0.35)",
-    verifiedBottom: "rgba(37, 99, 235, 0.02)",
-    pendingLine: "rgba(148, 163, 184, 1)",
-    pendingTop: "rgba(148, 163, 184, 0.25)",
-    pendingBottom: "rgba(148, 163, 184, 0.02)",
-  });
-
-  const subtitle = document.getElementById("verifiedHostsSubtitle");
-  if (subtitle) {
-    subtitle.textContent = `${data.verified_now.toLocaleString()} verified · ${data.pending_now.toLocaleString()} pending`;
+  const legend = document.getElementById("kycGrowthLegend");
+  if (legend) {
+    legend.innerHTML = vizLegendHtml([
+      { label: "Hosts", color: vizCat(0), value: hosts.verified_now.toLocaleString() },
+      { label: "Clients", color: vizCat(2), value: clients.verified_now.toLocaleString() },
+    ]);
   }
-}
-
-function createVerifiedClientsChart(data) {
-  const canvas = document.getElementById("verifiedClientsChart");
-  if (!canvas) return;
-  if (verifiedClientsChart) verifiedClientsChart.destroy();
-
-  verifiedClientsChart = buildKycChart(canvas, data, {
-    verifiedLine: "rgba(16, 185, 129, 1)",
-    verifiedTop: "rgba(16, 185, 129, 0.35)",
-    verifiedBottom: "rgba(16, 185, 129, 0.02)",
-    pendingLine: "rgba(148, 163, 184, 1)",
-    pendingTop: "rgba(148, 163, 184, 0.25)",
-    pendingBottom: "rgba(148, 163, 184, 0.02)",
-  });
-
-  const subtitle = document.getElementById("verifiedClientsSubtitle");
+  const subtitle = document.getElementById("kycGrowthSubtitle");
   if (subtitle) {
-    subtitle.textContent = `${data.verified_now.toLocaleString()} verified · ${data.pending_now.toLocaleString()} pending`;
+    const pending = hosts.pending_now + clients.pending_now;
+    subtitle.textContent = `Verified over time · ${pending.toLocaleString()} still pending`;
   }
 }
 
 // ---------------------------------------------------------------------------
-// Car Verification Status — horizontal stacked bar from real API counts.
-// Shows current Verified / Awaiting / Denied at a glance, with counts and
-// percentages on hover. Point-in-time, no fabricated history.
+// Car verification — donut, status colours, total in the hole.
 // ---------------------------------------------------------------------------
 function createVerificationStatusChart(stats) {
   const canvas = document.getElementById("verificationStatusChart");
   if (!canvas) return;
-  if (verificationStatusChart) verificationStatusChart.destroy();
-
-  const ctx = canvas.getContext("2d");
-
-  const verified = stats.verified_cars || 0;
-  const awaiting = stats.cars_awaiting_verification || 0;
-  const denied = stats.rejected_cars || 0;
-  const total = verified + awaiting + denied;
 
   const series = [
-    { label: "Verified", value: verified, color: "#10b981" },
-    { label: "Awaiting", value: awaiting, color: "#f59e0b" },
-    { label: "Denied", value: denied, color: "#ef4444" },
+    { label: "Verified", value: stats.verified_cars || 0, color: VIZ_STATUS.good },
+    { label: "Awaiting", value: stats.cars_awaiting_verification || 0, color: VIZ_STATUS.warning },
+    { label: "Denied", value: stats.rejected_cars || 0, color: VIZ_STATUS.critical },
   ];
+  const total = series.reduce((a, s) => a + s.value, 0);
 
-  verificationStatusChart = new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels: ["Cars"],
-      datasets: series.map((s) => ({
-        label: s.label,
-        data: [s.value],
-        backgroundColor: s.color,
-        borderWidth: 0,
-        borderRadius: 4,
-        barThickness: 28,
-      })),
-    },
-    options: {
-      indexAxis: "y",
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          padding: 12,
-          backgroundColor: "rgba(17, 24, 39, 0.95)",
-          titleFont: { size: 13, weight: "600" },
-          bodyFont: { size: 12 },
-          cornerRadius: 8,
-          displayColors: true,
-          boxPadding: 4,
-          callbacks: {
-            label: (c) => {
-              const v = c.parsed.x;
-              const pct = total > 0 ? Math.round((v / total) * 100) : 0;
-              return ` ${c.dataset.label}: ${v} car${v === 1 ? "" : "s"} · ${pct}%`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          stacked: true,
-          beginAtZero: true,
-          grid: {
-            color: chartGridColor(),
-            drawBorder: false,
-            borderDash: [3, 3],
-          },
-          ticks: { font: { size: 11 }, color: chartAxisColor(), precision: 0 },
-        },
-        y: {
-          stacked: true,
-          grid: { display: false, drawBorder: false },
-          ticks: { display: false },
-        },
-      },
-      animation: { duration: 800, easing: "easeOutQuart" },
-    },
+  vizDonut(canvas, {
+    labels: series.map((s) => s.label),
+    values: series.map((s) => s.value),
+    colors: series.map((s) => s.color),
+    centerLabel: "Cars",
+    centerValue: total.toLocaleString(),
   });
 
   const legendEl = document.getElementById("verificationLegend");
   if (legendEl) {
-    legendEl.innerHTML = series
-      .map((s) => {
-        const pct = total > 0 ? Math.round((s.value / total) * 100) : 0;
-        return `<span class="legend-chip"><span class="legend-dot" style="background:${s.color}"></span>${s.label} · ${s.value} (${pct}%)</span>`;
-      })
-      .join("");
+    legendEl.innerHTML = vizLegendHtml(
+      series.map((s) => ({
+        label: s.label,
+        color: s.color,
+        value: `${s.value.toLocaleString()} · ${total ? Math.round((s.value / total) * 100) : 0}%`,
+      })),
+    );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Booking analytics — backed by GET /admin/dashboard/booking-trends?days=14.
+// Booking analytics — backed by GET /admin/dashboard/booking-trends?days=N.
 // Response shape: { outcomes: [{date, successful, cancelled_by_host,
 // cancelled_by_client}], trend: [{date, bookings}], totals: {...} }
+// (insights.js reuses these helpers for the Bookings page.)
 // ---------------------------------------------------------------------------
 function formatBookingDateLabel(value) {
   const d = new Date(value);
@@ -375,176 +233,48 @@ function normalizeBookingsTrend(resp) {
 function createBookingOutcomesChart(data) {
   const canvas = document.getElementById("bookingOutcomesChart");
   if (!canvas) return;
-  if (bookingOutcomesChart) bookingOutcomesChart.destroy();
-
-  const ctx = canvas.getContext("2d");
   const series = [
-    {
-      label: "Successful",
-      data: data.successful,
-      color: "rgba(16, 185, 129, 1)",
-    },
-    {
-      label: "Cancelled by host",
-      data: data.cancelledByHost,
-      color: "rgba(239, 68, 68, 1)",
-    },
-    {
-      label: "Cancelled by client",
-      data: data.cancelledByClient,
-      color: "rgba(245, 158, 11, 1)",
-    },
+    { label: "Successful", data: data.successful, color: VIZ_STATUS.good },
+    { label: "Cancelled by client", data: data.cancelledByClient, color: VIZ_STATUS.warning },
+    { label: "Cancelled by host", data: data.cancelledByHost, color: VIZ_STATUS.critical },
   ];
-
-  bookingOutcomesChart = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels: data.labels,
-      datasets: series.map((s) => ({
-        label: s.label,
-        data: s.data,
-        borderColor: s.color,
-        backgroundColor: "transparent",
-        fill: false,
-        tension: 0.4,
-        borderWidth: 2.5,
-        pointRadius: 0,
-        pointHoverRadius: 5,
-        pointHoverBackgroundColor: s.color,
-        pointHoverBorderColor: "#fff",
-        pointHoverBorderWidth: 2,
-      })),
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { intersect: false, mode: "index" },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          padding: 10,
-          backgroundColor: "rgba(17, 24, 39, 0.92)",
-          titleFont: { size: 12, weight: "600" },
-          bodyFont: { size: 12 },
-          cornerRadius: 6,
-          displayColors: true,
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false, drawBorder: false },
-          ticks: {
-            font: { size: 10 },
-            color: chartAxisColor(),
-            maxRotation: 0,
-            autoSkipPadding: 14,
-          },
-        },
-        y: {
-          beginAtZero: true,
-          grid: { color: chartGridColor(), drawBorder: false },
-          ticks: { font: { size: 10 }, color: chartAxisColor(), precision: 0 },
-        },
-      },
-      animation: { duration: 900, easing: "easeOutQuart" },
-    },
+  vizBar(canvas, {
+    labels: data.labels,
+    series,
+    stacked: true,
+    maxBar: 12,
+    footer: (items) => `Total: ${items.reduce((s, i) => s + (i.raw || 0), 0)}`,
   });
 
   const legendEl = document.getElementById("bookingOutcomesLegend");
   if (legendEl) {
-    legendEl.innerHTML = series
-      .map(
-        (s) =>
-          `<span class="legend-chip"><span class="legend-dot" style="background:${s.color}"></span>${s.label}</span>`,
-      )
-      .join("");
+    legendEl.innerHTML = vizLegendHtml(series.map((s) => ({ label: s.label, color: s.color })));
   }
 
   const subtitle = document.getElementById("bookingOutcomesSubtitle");
   if (subtitle) {
-    const days = data.days || data.labels.length;
     const success = data.totalSuccessful || 0;
-    const host = data.totalCancelledByHost || 0;
-    const client = data.totalCancelledByClient || 0;
-    const denom = success + host + client;
-    const cancelRate =
-      denom > 0 ? Math.round(((host + client) / denom) * 100) : 0;
-    subtitle.textContent = `Last ${days} days · ${success.toLocaleString()} successful · ${cancelRate}% cancel rate`;
+    const cancels = (data.totalCancelledByHost || 0) + (data.totalCancelledByClient || 0);
+    const denom = success + cancels;
+    const cancelRate = denom > 0 ? Math.round((cancels / denom) * 100) : 0;
+    subtitle.textContent = `Last ${data.days} days · ${success.toLocaleString()} successful · ${cancelRate}% cancel rate`;
   }
 }
 
 function createBookingsVolumeChart(data) {
   const canvas = document.getElementById("bookingsVolumeChart");
   if (!canvas) return;
-  if (bookingsVolumeChart) bookingsVolumeChart.destroy();
-
-  const ctx = canvas.getContext("2d");
-  const height = canvas.height || 220;
-  const gradient = ctx.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, "rgba(37, 99, 235, 0.30)");
-  gradient.addColorStop(1, "rgba(37, 99, 235, 0.02)");
-
-  bookingsVolumeChart = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels: data.labels,
-      datasets: [
-        {
-          label: "Bookings",
-          data: data.totals,
-          borderColor: "rgba(37, 99, 235, 1)",
-          backgroundColor: gradient,
-          fill: true,
-          tension: 0.4,
-          borderWidth: 2.5,
-          pointRadius: 0,
-          pointHoverRadius: 6,
-          pointHoverBackgroundColor: "rgba(37, 99, 235, 1)",
-          pointHoverBorderColor: "#fff",
-          pointHoverBorderWidth: 2,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { intersect: false, mode: "index" },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          padding: 10,
-          backgroundColor: "rgba(17, 24, 39, 0.92)",
-          titleFont: { size: 12, weight: "600" },
-          bodyFont: { size: 12 },
-          cornerRadius: 6,
-          displayColors: false,
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false, drawBorder: false },
-          ticks: {
-            font: { size: 10 },
-            color: chartAxisColor(),
-            maxRotation: 0,
-            autoSkipPadding: 16,
-          },
-        },
-        y: {
-          beginAtZero: true,
-          grid: { color: chartGridColor(), drawBorder: false },
-          ticks: { font: { size: 10 }, color: chartAxisColor(), precision: 0 },
-        },
-      },
-      animation: { duration: 900, easing: "easeOutQuart" },
-    },
+  vizLine(canvas, {
+    labels: data.labels,
+    series: [{ label: "Bookings", data: data.totals, color: vizCat(0) }],
   });
 
   const subtitle = document.getElementById("bookingsVolumeSubtitle");
   if (subtitle) {
-    const days = data.days || data.labels.length;
-    const last = data.totals[data.totals.length - 1] || 0;
     const total = data.totalCreated || data.totals.reduce((a, b) => a + b, 0);
-    subtitle.textContent = `Last ${days} days · ${total.toLocaleString()} total · ${last} today`;
+    const today = data.totals[data.totals.length - 1] || 0;
+    subtitle.innerHTML = `<span class="viz-hero">${total.toLocaleString()}</span> created in the last ${data.days} days · ${today} today`;
   }
+  const pill = document.getElementById("bookingsVolumePill");
+  if (pill) pill.textContent = `${data.days} days`;
 }
