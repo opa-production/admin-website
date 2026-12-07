@@ -59,7 +59,7 @@ async function loadRevenue() {
     statsGrid.innerHTML = `
             <div class="stat-card stat-card--muted">
                 <div class="stat-label">Processed Cash</div>
-                <div class="stat-value money-in">${revFmt(data.money_in)}</div>
+                <div class="stat-value">${revFmt(data.money_in)}</div>
                 <div class="stat-subvalue">Total handled — not revenue</div>
             </div>
             <div class="stat-card stat-card--revenue">

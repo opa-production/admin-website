@@ -295,9 +295,25 @@ async function affAfterAction(id) {
   }
 }
 
+// The code box opens already filled: their existing code if they had one,
+// otherwise a free code the backend picks (BACKEND_AFFILIATE_CODES.md). The
+// admin can still overwrite it. If the backend can't suggest one, the box is
+// left blank and the backend generates the code on approve, as before.
+async function affSuggestedCode(a) {
+  if (a.affiliate_code && /^A/.test(a.affiliate_code)) return a.affiliate_code;
+  if (a.suggested_code) return a.suggested_code;
+  try {
+    const res = await api.getAffiliateSuggestedCode(a.id);
+    return (res && (res.code || res.affiliate_code)) || "";
+  } catch (error) {
+    return "";
+  }
+}
+
 async function approveAffiliate() {
   const a = affOpen;
   if (!a) return;
+  const suggested = await affSuggestedCode(a);
   const values = await uiForm({
     title: `Approve ${a.full_name}?`,
     message: a.affiliate_code && /^A/.test(a.affiliate_code)
@@ -308,9 +324,12 @@ async function approveAffiliate() {
       {
         name: "code",
         label: "Affiliate code",
-        placeholder: a.affiliate_code || "Leave blank for one like AKEVIN24",
+        value: suggested,
+        placeholder: "Leave blank for one like AKEVIN24",
         maxLength: 20,
-        hint: "Starts with A, then letters or numbers (4 to 15 in all), e.g. AKEVIN24.",
+        hint: suggested
+          ? "Filled in automatically and free to use. Change it if you like: starts with A, 4 to 15 letters or numbers."
+          : "Starts with A, then letters or numbers (4 to 15 in all), e.g. AKEVIN24.",
       },
       { name: "note", label: "Internal note", type: "textarea", rows: 2, maxLength: 500 },
       {

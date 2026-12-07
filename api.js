@@ -1114,6 +1114,11 @@ const api = {
     ),
   getAffiliateApplication: (id) =>
     apiRequest(`/admin/affiliates/applications/${encodeURIComponent(id)}`),
+  getAffiliateSuggestedCode: (id) =>
+    apiRequest(
+      `/admin/affiliates/applications/${encodeURIComponent(id)}/suggested-code`,
+      { background: true },
+    ),
   approveAffiliateApplication: (id, data) =>
     apiRequest(
       `/admin/affiliates/applications/${encodeURIComponent(id)}/approve`,
