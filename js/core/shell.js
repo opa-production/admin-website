@@ -98,7 +98,6 @@ const NAV_ITEMS = [
   { page: "dashboard", label: "Overview", icon: "dashboard" },
   { page: "bookings", label: "Bookings", icon: "bookings" },
   { page: "revenue", label: "Revenue", icon: "revenue" },
-  { page: "service-health", label: "Service health", icon: "service-health" },
 
   { page: "hosts", label: "Hosts", icon: "hosts", group: "marketplace" },
   { page: "clients", label: "Clients", icon: "clients", group: "marketplace" },
@@ -152,6 +151,8 @@ const NAV_ITEMS = [
     id: "adminsNavItem",
     hidden: true,
   },
+  // Last in the list, after Admins.
+  { page: "service-health", label: "Service health", icon: "service-health" },
 ];
 
 function navIconSvgEl(name) {
