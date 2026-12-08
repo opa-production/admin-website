@@ -789,6 +789,12 @@ const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  // Every Ardena email design (nudges, weekly report, booking, codes) with sample data.
+  sendEmailPreviews: (to) =>
+    apiRequest("/admin/lifecycle-emails/send-previews", {
+      method: "POST",
+      body: JSON.stringify({ to }),
+    }),
 
   // Ratings moderation
   getRatings: (params = {}) => {

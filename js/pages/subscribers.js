@@ -210,6 +210,7 @@ function wireEmailService() {
   document.getElementById("openEmailPreviewBtn")?.addEventListener("click", openEmailPreview);
   document.getElementById("sendEmailBtn")?.addEventListener("click", sendBulkEmailCampaign);
   document.getElementById("sendTestEmailBtn")?.addEventListener("click", sendTestEmailCampaign);
+  document.getElementById("sendEmailPreviewsBtn")?.addEventListener("click", sendEmailPreviews);
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
@@ -220,6 +221,36 @@ function wireEmailService() {
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+// Send every automatic email design, with sample data, to the test address.
+async function sendEmailPreviews() {
+  const btn = document.getElementById("sendEmailPreviewsBtn");
+  const to = (document.getElementById("emailTestAddress").value || "").trim();
+  if (!isValidEmail(to)) {
+    showEmailResult("Enter a valid email address above first.", "error");
+    uiToast("Enter a valid email address above first.", "error");
+    return;
+  }
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.textContent = "Sending…";
+  try {
+    const res = await api.sendEmailPreviews(to);
+    const n = (res.sent || []).length;
+    const failed = (res.failed || []).length;
+    const msg = failed
+      ? `Sent ${n} designs to ${to}; ${failed} failed.`
+      : `Sent ${n} email designs to ${to}.`;
+    showEmailResult(msg, failed ? "error" : "success");
+    uiToast(msg, failed ? "error" : "success");
+  } catch (e) {
+    showEmailResult(e.message || "Failed to send the designs.", "error");
+    uiToast(e.message || "Failed to send the designs.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
 }
 
 // Send a single test email to one address using the current composer draft.
