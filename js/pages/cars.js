@@ -99,10 +99,16 @@ function renderCarCoverHtml(mediaData, carId) {
                 }
                 <div style="max-width: 360px;">
                     <p class="detail-value" style="color: #666; margin: 0 0 10px;">
-                        Upload an edited version (JPEG, PNG or WebP, up to 15 MB). It replaces the cover
-                        in the app and in the photo gallery. Transparent PNGs are placed on white.
-                        The old file is kept in storage.
+                        Upload an edited version (JPEG, PNG or WebP, up to 15 MB). It becomes the cover
+                        renters see, kept apart from the host's photo gallery, and the host's photo edits
+                        won't replace it. Transparent PNGs are placed on white. To hand the cover back to
+                        the host, delete it below.
                     </p>
+                    ${
+                      mediaData && mediaData.cover_image_source === "admin"
+                        ? '<p class="detail-value" style="margin: 0 0 10px;"><strong>Set by an admin.</strong></p>'
+                        : ""
+                    }
                     <input type="file" id="carCoverFileInput" accept="image/jpeg,image/png,image/webp" style="display: none;"
                         onchange="replaceCarCover(${Number(carId)}, this)" />
                     <button type="button" class="btn btn-primary" id="carCoverReplaceBtn"
@@ -154,7 +160,7 @@ async function replaceCarCover(carId, input) {
 async function deleteCarPhoto(carId, url, isCover) {
   if (!url) return;
   const msg = isCover
-    ? "Delete the cover photo? The next photo becomes the cover. The file is removed from storage and can't be recovered."
+    ? "Delete the cover photo? The host's first photo becomes the cover. The file is removed from storage and can't be recovered."
     : "Delete this photo? It's removed from the listing and from storage, and can't be recovered.";
   if (!(await uiConfirm(msg))) return;
   try {
