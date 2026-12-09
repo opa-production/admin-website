@@ -133,13 +133,17 @@ async function apiRequest(endpoint, options = {}) {
     },
   });
 
+  const headers = { ...defaultOptions.headers, ...options.headers };
+  // A FormData body (file upload) needs the browser to set its own multipart
+  // Content-Type with the boundary; the JSON default would break it.
+  if (typeof FormData !== "undefined" && options.body instanceof FormData) {
+    delete headers["Content-Type"];
+  }
+
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...defaultOptions,
     ...options,
-    headers: {
-      ...defaultOptions.headers,
-      ...options.headers,
-    },
+    headers,
   });
 
   console.log(`API response status: ${response.status}`, response.statusText);
@@ -352,6 +356,11 @@ const api = {
   },
   getCar: (id) => apiRequest(`/admin/cars/${id}`),
   getCarMedia: (id) => apiRequest(`/admin/cars/${id}/media`),
+  replaceCarCover: (id, file) => {
+    const body = new FormData();
+    body.append("file", file);
+    return apiRequest(`/admin/cars/${id}/cover`, { method: "POST", body });
+  },
   approveCar: (id) =>
     apiRequest(`/admin/cars/${id}/approve`, { method: "PUT" }),
   rejectCar: (id, rejectionReason) =>

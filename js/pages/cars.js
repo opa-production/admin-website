@@ -79,11 +79,81 @@ function renderCarMediaLoadingHtml() {
     `;
 }
 
-function renderCarMediaHtml(mediaData) {
+// The cover customers see, with a button to upload an edited replacement
+// (e.g. background removed in another tool). POST /admin/cars/{id}/cover.
+function renderCarCoverHtml(mediaData, carId) {
+  const cover = (mediaData && mediaData.cover_image) || null;
+  const safe = cover ? escapeHtmlAttr(cover) : "";
+  return `
+        <div class="host-detail-section car-cover-section">
+            <h3>Cover photo</h3>
+            <div style="display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap;">
+                ${
+                  cover
+                    ? `<a href="${safe}" target="_blank" rel="noopener noreferrer" title="Open cover photo">
+                        <img src="${safe}" alt="Cover photo" style="width: 320px; max-width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: var(--radius); border: 1px solid var(--border); background: #fff; display: block;" />
+                      </a>`
+                    : '<div class="detail-value" style="color: #666;">This car has no cover photo.</div>'
+                }
+                <div style="max-width: 360px;">
+                    <p class="detail-value" style="color: #666; margin: 0 0 10px;">
+                        Upload an edited version (JPEG, PNG or WebP, up to 15 MB). It replaces the cover
+                        in the app and in the photo gallery. Transparent PNGs are placed on white.
+                        The old file is kept in storage.
+                    </p>
+                    <input type="file" id="carCoverFileInput" accept="image/jpeg,image/png,image/webp" style="display: none;"
+                        onchange="replaceCarCover(${Number(carId)}, this)" />
+                    <button type="button" class="btn btn-primary" id="carCoverReplaceBtn"
+                        onclick="document.getElementById('carCoverFileInput').click()">
+                        ${cover ? "Replace cover photo" : "Upload cover photo"}
+                    </button>
+                </div>
+            </div>
+        </div>`;
+}
+
+async function replaceCarCover(carId, input) {
+  const file = input && input.files && input.files[0];
+  if (input) input.value = "";
+  if (!file) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    uiToast("Choose a JPEG, PNG or WebP photo.", "error");
+    return;
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    uiToast("That photo is over 15 MB.", "error");
+    return;
+  }
+  if (
+    !(await uiConfirm(
+      `Make "${file.name}" this car's cover photo? Renters will see it straight away.`,
+    ))
+  ) {
+    return;
+  }
+  const btn = document.getElementById("carCoverReplaceBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Uploading...";
+  }
+  try {
+    await api.replaceCarCover(carId, file);
+    uiToast("Cover photo updated.", "success");
+    await loadCarMediaSection(carId);
+  } catch (error) {
+    uiToast(`Couldn't update the cover: ${error.message}`, "error");
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Replace cover photo";
+    }
+  }
+}
+
+function renderCarMediaHtml(mediaData, carId) {
   const { images: mediaImages, videos: mediaVideos } = buildCarMediaLists(
     mediaData || {},
   );
-  return `
+  return `${carId != null ? renderCarCoverHtml(mediaData, carId) : ""}
         <div class="host-detail-section car-media-section">
             <h3>Car Media <span class="car-media-count">(${mediaImages.length} photo${mediaImages.length === 1 ? "" : "s"})</span></h3>
             ${
@@ -139,7 +209,7 @@ async function loadCarMediaSection(carId) {
   if (!mediaContainer) return;
   try {
     const mediaData = await api.getCarMedia(carId);
-    mediaContainer.innerHTML = renderCarMediaHtml(mediaData);
+    mediaContainer.innerHTML = renderCarMediaHtml(mediaData, carId);
   } catch (error) {
     console.warn("Unable to load car media from Supabase:", error);
     mediaContainer.innerHTML = `
