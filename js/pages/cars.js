@@ -149,6 +149,25 @@ async function replaceCarCover(carId, input) {
   }
 }
 
+async function deleteCarPhoto(carId, url, isCover) {
+  if (!url) return;
+  const msg = isCover
+    ? "Delete the cover photo? The next photo becomes the cover. The file is removed from storage and can't be recovered."
+    : "Delete this photo? It's removed from the listing and from storage, and can't be recovered.";
+  if (!(await uiConfirm(msg))) return;
+  try {
+    const res = await api.deleteCarPhotos(carId, [url]);
+    if (res && res.files_not_deleted && res.files_not_deleted.length) {
+      uiToast("Photo removed from the listing, but the file couldn't be deleted from storage.", "error");
+    } else {
+      uiToast("Photo deleted.", "success");
+    }
+    await loadCarMediaSection(carId);
+  } catch (error) {
+    uiToast(`Couldn't delete the photo: ${error.message}`, "error");
+  }
+}
+
 function renderCarMediaHtml(mediaData, carId) {
   const { images: mediaImages, videos: mediaVideos } = buildCarMediaLists(
     mediaData || {},
@@ -163,7 +182,9 @@ function renderCarMediaHtml(mediaData, carId) {
                     ${mediaImages
                       .map((url, index) => {
                         const safe = escapeHtmlAttr(url);
+                        const isCover = !!(mediaData && mediaData.cover_image === url);
                         return `
+                        <div style="position: relative;">
                         <a href="${safe}" target="_blank" rel="noopener noreferrer" title="Open image ${index + 1}">
                             <img
                                 src="${safe}"
@@ -172,7 +193,16 @@ function renderCarMediaHtml(mediaData, carId) {
                                 style="width: 100%; height: 130px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border); background: var(--app-bg); display: block;"
                                 loading="lazy"
                             />
-                        </a>`;
+                        </a>
+                        ${isCover ? '<span style="position: absolute; left: 6px; top: 6px; background: rgba(0,0,0,0.65); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px;">Cover</span>' : ""}
+                        ${
+                          carId != null
+                            ? `<button type="button" class="car-photo-delete" data-url="${safe}" title="Delete this photo" aria-label="Delete photo ${index + 1}"
+                                onclick="deleteCarPhoto(${Number(carId)}, this.dataset.url, ${isCover})"
+                                style="position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(0,0,0,0.65); color: #fff; font-size: 16px; line-height: 28px; cursor: pointer;">&times;</button>`
+                            : ""
+                        }
+                        </div>`;
                       })
                       .join("")}
                 </div>

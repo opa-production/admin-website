@@ -361,6 +361,11 @@ const api = {
     body.append("file", file);
     return apiRequest(`/admin/cars/${id}/cover`, { method: "POST", body });
   },
+  deleteCarPhotos: (id, urls) =>
+    apiRequest(`/admin/cars/${id}/photos/delete`, {
+      method: "POST",
+      body: JSON.stringify({ urls }),
+    }),
   approveCar: (id) =>
     apiRequest(`/admin/cars/${id}/approve`, { method: "PUT" }),
   rejectCar: (id, rejectionReason) =>
