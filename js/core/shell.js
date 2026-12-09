@@ -40,6 +40,8 @@ const NAV_ICONS = {
     '<circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3.5"></circle><line x1="5.6" y1="5.6" x2="9.5" y2="9.5"></line><line x1="14.5" y1="14.5" x2="18.4" y2="18.4"></line><line x1="18.4" y1="5.6" x2="14.5" y2="9.5"></line><line x1="9.5" y1="14.5" x2="5.6" y2="18.4"></line>',
   moderation:
     '<path d="M12 3l8 3v5c0 4.5-3.2 8-8 10-4.8-2-8-5.5-8-10V6z"></path>',
+  "id-checks":
+    '<rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2.2"></circle><path d="M5.8 16c.7-1.6 1.8-2.4 3.2-2.4s2.5.8 3.2 2.4"></path><polyline points="14 11 15.8 12.8 19 9.5"></polyline>',
   verifications:
     '<path d="M12 3l7.5 2.8v5.4c0 4.3-3 7.7-7.5 9.5-4.5-1.8-7.5-5.2-7.5-9.5V5.8z"></path><polyline points="9 12 11 14 15 9.8"></polyline>',
   admins:
@@ -103,6 +105,7 @@ const NAV_ITEMS = [
   { page: "clients", label: "Clients", icon: "clients", group: "marketplace" },
   { page: "cars", label: "Cars", icon: "cars", group: "marketplace" },
   { page: "verifications", label: "Verifications", icon: "verifications", group: "marketplace" },
+  { page: "id-checks", label: "ID Checks", icon: "id-checks", group: "marketplace" },
 
   { page: "payment-methods", label: "Payment Methods", icon: "payment-methods", group: "payments" },
   { page: "withdrawals", label: "Withdrawals", icon: "withdrawals", group: "payments" },
@@ -329,6 +332,9 @@ async function navQueueTotal(path, params) {
 // endpoint not deployed, offline) leaves the others — and its own last
 // value — alone.
 const NAV_BADGE_SOURCES = [
+  // People whose ID Dojah couldn't check; they can't book until someone decides.
+  ["id-checks", async () =>
+    (await api.getIdChecks({ state: "waiting", limit: 1 }, { background: true })).waiting],
   // Outside services that are down right now (BACKEND_SERVICE_HEALTH.md).
   ["service-health", async () =>
     ((await api.getServiceHealth({ background: true })).services || []).filter((s) => s.status === "down").length],

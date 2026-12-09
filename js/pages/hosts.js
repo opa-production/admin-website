@@ -213,6 +213,16 @@ async function viewHostDetails(hostId) {
             </div>
             
             <div class="host-detail-section">
+                <h3>ID Verification ${typeof kycBadge === "function" ? kycBadge(host.kyc_status) : ""}</h3>
+                ${
+                  host.kyc_status !== "approved"
+                    ? `<button class="btn btn-secondary btn-small" onclick="manualVerifyUser('host', ${Number(host.id)}, ${escapeHtmlAttr(JSON.stringify(host.full_name || ""))})">Verify manually</button>
+                       <span class="detail-note">For a host whose ID you've already seen. Waiting checks are under ID Checks.</span>`
+                    : '<div class="detail-value">Verified.</div>'
+                }
+            </div>
+
+            <div class="host-detail-section">
                 <h3>Bio</h3>
                 <div class="detail-value" style="padding: 12px; background-color: var(--app-bg); border-radius: var(--radius); min-height: 60px;">
                     ${host.bio || "No bio provided"}

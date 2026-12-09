@@ -1085,6 +1085,24 @@ const api = {
   deleteListingReport: (reportId) =>
     apiRequest(`/admin/listing-reports/${reportId}`, { method: "DELETE" }),
 
+  // ID Checks: identity verifications waiting for a person (js/pages/id-checks.js).
+  getIdChecks: (params = {}, opts = {}) =>
+    apiRequest(`/admin/identity-reviews?${new URLSearchParams(params).toString()}`, opts),
+  getIdCheck: (kind, kycId) =>
+    apiRequest(`/admin/identity-reviews/${encodeURIComponent(kind)}/${encodeURIComponent(kycId)}`),
+  approveIdCheck: (kind, kycId, data) =>
+    apiRequest(`/admin/identity-reviews/${encodeURIComponent(kind)}/${encodeURIComponent(kycId)}/approve`, {
+      method: "POST",
+      body: JSON.stringify(data || {}),
+    }),
+  declineIdCheck: (kind, kycId, data) =>
+    apiRequest(`/admin/identity-reviews/${encodeURIComponent(kind)}/${encodeURIComponent(kycId)}/decline`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  manualVerifyUser: (data) =>
+    apiRequest("/admin/identity-reviews/manual-verify", { method: "POST", body: JSON.stringify(data) }),
+
   // Renters' driving licences to verify (CHAUFFEURS_LOCATION_LICENCE_UI.md §4).
   getDrivingLicences: (params = {}) =>
     apiRequest(`/admin/driving-licenses?${new URLSearchParams(params).toString()}`),

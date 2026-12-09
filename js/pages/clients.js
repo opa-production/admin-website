@@ -292,6 +292,12 @@ async function viewClientDetails(clientId) {
             <div class="host-detail-section">
                 <h3>KYC Verification ${kycBadge(client.kyc_status)}</h3>
                 ${
+                  client.kyc_status !== "approved"
+                    ? `<div style="margin-bottom: 10px;"><button class="btn btn-secondary btn-small" onclick="manualVerifyUser('client', ${Number(client.id)}, ${escapeHtmlAttr(JSON.stringify(client.full_name || ""))})">Verify manually</button>
+                       <span class="detail-note">For someone whose ID you've already seen. Waiting checks are under ID Checks.</span></div>`
+                    : ""
+                }
+                ${
                   kyc
                     ? clientKycRecordRows(kyc)
                     : '<div class="detail-value" style="color: #666;">No KYC records on file.</div>'

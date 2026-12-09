@@ -1394,6 +1394,23 @@
                     </div>
                 </div>
 
+                <!-- ID Checks: identity verifications waiting for a person. See js/pages/id-checks.js. -->
+                <div id="idChecksPage" class="page-content" style="display: none;">
+                    <div class="content-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                            <h2 style="margin: 0;">ID Checks</h2>
+                            <select id="idcStateFilter" style="padding: 8px 12px; font-size: 14px;">
+                                <option value="waiting">Waiting for a decision</option>
+                                <option value="decided">Recently decided</option>
+                            </select>
+                        </div>
+                        <p class="detail-note" style="margin-bottom: 8px;">When Dojah can't check someone's ID (out of credit, down) or isn't sure, their photos come here instead of failing them. They can't book until you approve. Approving or declining texts and emails them. To verify someone you already know without photos, open them under Clients or Hosts and use <strong>Verify manually</strong>.</p>
+                        <p class="detail-note" id="idcSummary" style="margin-bottom: 16px;"></p>
+                        <div id="idcPanel" style="display: none; margin-bottom: 20px;"></div>
+                        <div id="idcContent"></div>
+                    </div>
+                </div>
+
                 <!-- Renters' driving licences to verify. See js/pages/driving-licences.js. -->
                 <div id="drivingLicencesPage" class="page-content" style="display: none;">
                     <div class="content-section">
@@ -2062,6 +2079,7 @@
     <script src="js/pages/newsroom.js"></script>
     <script src="js/pages/b2b-testimonials.js"></script>
     <script src="js/pages/driving-licences.js"></script>
+    <script src="js/pages/id-checks.js"></script>
     <script src="js/pages/listing-reports.js"></script>
     <script src="js/pages/chauffeurs-shared.js"></script>
     <script src="js/pages/chauffeur-applications.js"></script>

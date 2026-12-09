@@ -223,6 +223,8 @@ const CHAUFFEUR_PAGE_ROLES = {
   "chauffeur-applications": CHAUFFEUR_REVIEW_ROLES,
   "chauffeur-drivers": CHAUFFEUR_REVIEW_ROLES,
   "driving-licences": CHAUFFEUR_REVIEW_ROLES,
+  // Same people verify renters' and hosts' IDs (app/admin/identity_reviews.py).
+  "id-checks": CHAUFFEUR_REVIEW_ROLES,
   "chauffeur-hires": [...CHAUFFEUR_REVIEW_ROLES, "finance"],
   "chauffeur-withdrawals": CHAUFFEUR_MONEY_ROLES,
   "chauffeur-refunds": CHAUFFEUR_MONEY_ROLES,
@@ -295,6 +297,7 @@ function loadPage(page) {
     "b2b-revenue": "B2B Revenue",
     "b2b-testimonials": "B2B Testimonials",
     "driving-licences": "Driving Licences",
+    "id-checks": "ID Checks",
     "deposit-claims": "Deposit Claims",
     "waiver-claims": "Waiver Claims",
     stellar: "Stellar",
@@ -430,6 +433,9 @@ function loadPage(page) {
       break;
     case "driving-licences":
       initDrivingLicencesPage();
+      break;
+    case "id-checks":
+      initIdChecksPage();
       break;
     case "chauffeur-applications":
       initChauffeurApplicationsPage();
