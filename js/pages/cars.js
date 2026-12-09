@@ -12,6 +12,8 @@ const CAR_ICON_BIN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none
 let currentCarSearch = "";
 let currentCarStatusFilter = "";
 let carSearchTimeout = null;
+let currentCarPage = 1;
+const CARS_PAGE_SIZE = 50;
 
 /** Escape for use inside HTML attribute values */
 function normalizeCarImageUrls(mediaData) {
@@ -346,7 +348,8 @@ function setupCarSearch() {
     searchInput.oninput = (e) => {
       clearTimeout(carSearchTimeout);
       carSearchTimeout = setTimeout(() => {
-        currentCarSearch = e.target.value;
+        currentCarSearch = e.target.value.trim();
+        currentCarPage = 1;
         loadCars();
       }, 300);
     };
@@ -355,6 +358,7 @@ function setupCarSearch() {
   if (statusFilter && !statusFilter.onchange) {
     statusFilter.onchange = (e) => {
       currentCarStatusFilter = e.target.value;
+      currentCarPage = 1;
       loadCars();
     };
   }
@@ -371,7 +375,7 @@ async function loadCars() {
   if (typeof refreshNavBadges === "function") refreshNavBadges();
 
   try {
-    const params = { limit: 50 };
+    const params = { limit: CARS_PAGE_SIZE, page: currentCarPage };
     if (currentCarSearch) {
       params.search = currentCarSearch;
     }
@@ -385,10 +389,35 @@ async function loadCars() {
     const queue = CAR_REVIEW_QUEUES[currentCarStatusFilter];
     const data =
       queue && !currentCarSearch
-        ? await api.getCarsByReviewQueue(queue, { limit: 50 })
+        ? await api.getCarsByReviewQueue(queue, {
+            limit: CARS_PAGE_SIZE,
+            page: currentCarPage,
+          })
         : await api.getCars(params);
-    if (data.cars && data.cars.length > 0) {
+    // A page past the end (e.g. after deleting the last car on it) steps back.
+    if (
+      (!data.cars || data.cars.length === 0) &&
+      currentCarPage > 1 &&
+      data.total > 0
+    ) {
+      currentCarPage = Math.max(1, data.total_pages || 1);
+      return loadCars();
+    }
+    const cars = data.cars || [];
+    const first = (currentCarPage - 1) * CARS_PAGE_SIZE + 1;
+    renderListPagination(
+      "carsPagination",
+      currentCarPage,
+      cars.length,
+      CARS_PAGE_SIZE,
+      data.total,
+      "goToCarsPage",
+    );
+    if (cars.length > 0) {
       content.innerHTML = `
+                <div style="margin-bottom: 10px; color: var(--text-secondary, #666); font-size: 13px;">
+                  Showing ${first}–${first + cars.length - 1} of ${data.total ?? cars.length} cars
+                </div>
                 <div id="carsBulkBar"></div>
                 <div class="table-container">
                     <table>
@@ -450,7 +479,15 @@ async function loadCars() {
   } catch (error) {
     console.error("Error loading cars:", error);
     content.innerHTML = '<div class="empty-state">Error loading cars</div>';
+    const pager = document.getElementById("carsPagination");
+    if (pager) pager.innerHTML = "";
   }
+}
+
+function goToCarsPage(page) {
+  currentCarPage = Math.max(1, page);
+  loadCars();
+  document.getElementById("carsContent")?.scrollIntoView({ block: "start" });
 }
 
 // Back to cars list
